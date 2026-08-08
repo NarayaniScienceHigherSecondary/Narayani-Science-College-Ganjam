@@ -4,7 +4,92 @@ function renderAdminDcr() {
     const records = DB.getDcrRecords();
     
     const fixedTotal = settings.reduce((sum, fee) => sum + parseInt(fee.amount || 0), 0);
+
+    // --- History Tab Calculations ---
+    window.currentDcrDateFilter = window.currentDcrDateFilter !== undefined ? window.currentDcrDateFilter : (function(){
+        const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    })();
+    const dateFilter = window.currentDcrDateFilter;
     
+    const getLocalDate = (ts) => {
+        const d = new Date(ts);
+        return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    };
+    
+    const filteredRecords = dateFilter ? records.filter(r => getLocalDate(r.timestamp) === dateFilter) : records;
+    const feeTotals = {};
+    settings.forEach(fee => feeTotals[fee.id] = 0);
+    let devFeeTotal = 0;
+    let grandTotal = 0;
+
+    filteredRecords.forEach(r => {
+        grandTotal += r.totalAmount;
+        devFeeTotal += r.breakdown.developmentFee || 0;
+        settings.forEach(fee => {
+            let amount = 0;
+            if (r.breakdown.fees) {
+                const found = r.breakdown.fees.find(f => f.id === fee.id || f.name === fee.name);
+                if (found) amount = found.amount;
+            } else {
+                const oldMap = { "Admission Fee": "admissionFee", "Library Fee": "libraryFee", "Sports Fee": "sportsFee", "Examination Fee": "examFee", "NSS Fees": "nssFee", "Youth Red Cross (YRC) Fees": "yrcFee" };
+                if (oldMap[fee.name] && r.breakdown[oldMap[fee.name]]) {
+                    amount = r.breakdown[oldMap[fee.name]];
+                }
+            }
+            feeTotals[fee.id] += amount;
+        });
+    });
+    // --------------------------------
+
+    const pendingResets = DB.getPendingResets();
+    const isResettingDcr = pendingResets.dcr && pendingResets.dcr > Date.now();
+
+    let dcrResetButtonHTML = '';
+    if (isResettingDcr) {
+        dcrResetButtonHTML = `
+            <div class="flex items-center space-x-2 bg-red-100 border border-red-300 rounded-lg px-2 py-1">
+                <span class="text-red-700 font-bold text-sm flex items-center">
+                    <i class="fas fa-spinner fa-spin mr-2"></i> Reset in: 
+                    <span id="dcr_reset_timer" data-target="${pendingResets.dcr}" class="ml-1 w-10 inline-block">--:--</span>
+                </span>
+                <button onclick="handleCancelResetDcr()" class="text-xs bg-white text-gray-700 hover:bg-gray-200 px-2 py-1 rounded border shadow-sm font-semibold transition">Cancel</button>
+            </div>
+        `;
+    } else {
+        dcrResetButtonHTML = `
+            <button onclick="document.getElementById('dcr_reset_modal').classList.remove('hidden')" class="text-red-500 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-2 rounded-lg transition text-sm font-semibold border border-red-200">
+                <i class="fas fa-trash-alt mr-1"></i> Reset Data
+            </button>
+        `;
+    }
+
+    setTimeout(() => {
+        if (window.currentAdminView === 'dcr') {
+            const timerEl = document.getElementById('dcr_reset_timer');
+            if (timerEl) {
+                if (window.dcrTimerInterval) clearInterval(window.dcrTimerInterval);
+                const target = parseInt(timerEl.getAttribute('data-target'));
+                const updateTimer = () => {
+                    if(!document.getElementById('dcr_reset_timer')) {
+                        clearInterval(window.dcrTimerInterval);
+                        return;
+                    }
+                    const diff = Math.floor((target - Date.now()) / 1000);
+                    if (diff <= 0) {
+                        timerEl.innerText = "00:00";
+                        clearInterval(window.dcrTimerInterval);
+                    } else {
+                        const m = Math.floor(diff / 60).toString().padStart(2, '0');
+                        const s = (diff % 60).toString().padStart(2, '0');
+                        timerEl.innerText = `${m}:${s}`;
+                    }
+                };
+                updateTimer();
+                window.dcrTimerInterval = setInterval(updateTimer, 1000);
+            }
+        }
+    }, 50);
+
     return `
     <div class="animate-fade-in relative">
         <div class="flex justify-between items-center mb-6">
@@ -115,50 +200,21 @@ function renderAdminDcr() {
                     <div class="flex items-center space-x-3 flex-wrap gap-y-2">
                         <div class="flex items-center bg-white dark:bg-gray-700 rounded-lg border border-gray-300 dark:border-gray-600 px-2 py-1">
                             <i class="fas fa-filter text-gray-400 mr-2"></i>
-                            <input type="date" id="dcr_date_filter" class="bg-transparent border-none focus:ring-0 text-sm dark:text-white" onchange="renderAdminDCR()" value="${window.currentDcrDateFilter || ''}">
-                            <button onclick="window.currentDcrDateFilter=''; renderAdminDCR()" class="ml-2 text-gray-500 hover:text-red-500 text-xs" title="Clear Filter"><i class="fas fa-times"></i></button>
+                            <input type="date" id="dcr_date_filter" class="bg-transparent border-none focus:ring-0 text-sm dark:text-white" onchange="window.currentDcrDateFilter=this.value; window.renderCurrentView()" value="${window.currentDcrDateFilter || ''}">
+                            <button onclick="window.currentDcrDateFilter=''; window.renderCurrentView()" class="ml-2 text-gray-500 hover:text-red-500 text-xs" title="Clear Filter"><i class="fas fa-times"></i></button>
                         </div>
                         <button onclick="exportDcrToExcel()" class="text-green-600 hover:text-green-800 bg-green-50 hover:bg-green-100 px-3 py-2 rounded-lg transition text-sm font-semibold border border-green-200">
                             <i class="fas fa-file-excel mr-1"></i> Export Excel
                         </button>
-                        <button onclick="handleResetDcrRecords()" class="text-red-500 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-2 rounded-lg transition text-sm font-semibold border border-red-200">
-                            <i class="fas fa-trash-alt mr-1"></i> Reset Data
-                        </button>
+                        ${dcrResetButtonHTML}
                         <div class="font-bold text-primary bg-primary/10 px-4 py-2 rounded-lg">
-                            Total Collected: ₹<span id="dcr_history_total">0</span>
+                            Total Collected: ₹<span id="dcr_history_total">${grandTotal.toLocaleString()}</span>
                         </div>
                     </div>
                 </div>
                 
                 <div class="overflow-x-auto">
                     ${(() => {
-                        window.currentDcrDateFilter = window.currentDcrDateFilter !== undefined ? window.currentDcrDateFilter : new Date().toISOString().split('T')[0];
-                        const dateFilter = window.currentDcrDateFilter;
-                        // Filter records based on selected date
-                        const filteredRecords = dateFilter ? records.filter(r => new Date(r.timestamp).toISOString().split('T')[0] === dateFilter) : records;
-                        const feeTotals = {};
-                        settings.forEach(fee => feeTotals[fee.id] = 0);
-                        let devFeeTotal = 0;
-                        let grandTotal = 0;
-
-                        filteredRecords.forEach(r => {
-                            grandTotal += r.totalAmount;
-                            devFeeTotal += r.breakdown.developmentFee || 0;
-                            settings.forEach(fee => {
-                                let amount = 0;
-                                if (r.breakdown.fees) {
-                                    const found = r.breakdown.fees.find(f => f.id === fee.id || f.name === fee.name);
-                                    if (found) amount = found.amount;
-                                } else {
-                                    const oldMap = { "Admission Fee": "admissionFee", "Library Fee": "libraryFee", "Sports Fee": "sportsFee", "Examination Fee": "examFee", "NSS Fees": "nssFee", "Youth Red Cross (YRC) Fees": "yrcFee" };
-                                    if (oldMap[fee.name] && r.breakdown[oldMap[fee.name]]) {
-                                        amount = r.breakdown[oldMap[fee.name]];
-                                    }
-                                }
-                                feeTotals[fee.id] += amount;
-                            });
-                        });
-
                         return `
                         <div class="overflow-x-auto w-full custom-scrollbar"><table class="w-full text-left text-sm text-gray-600 dark:text-gray-300 whitespace-nowrap">
                             <thead class="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200">
@@ -229,16 +285,6 @@ function renderAdminDcr() {
                                 </tr>
                             </tfoot>
                         </table></div>
-                        <script>
-                            setTimeout(() => {
-                                const totalEl = document.getElementById('dcr_history_total');
-                                if (totalEl) totalEl.textContent = "${grandTotal.toLocaleString()}";
-                                const filterEl = document.getElementById('dcr_date_filter');
-                                if (filterEl && filterEl.onchange === null) {
-                                    filterEl.onchange = (e) => { window.currentDcrDateFilter = e.target.value; renderAdminDCR(); };
-                                }
-                            }, 50);
-                        </script>
                         `;
                     })()}
                 </div>
@@ -256,6 +302,31 @@ function renderAdminDcr() {
                 </div>
                 <div id="dcr_breakdown_content" class="space-y-2">
                     <!-- Injected via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Reset Warning Modal -->
+        <div id="dcr_reset_modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-md z-[110] flex items-center justify-center p-4 animate-fade-in">
+            <div class="bg-white dark:bg-gray-800 rounded-xl p-6 max-w-lg w-full shadow-2xl relative border-2 border-red-500/20">
+                <div class="text-center mb-6 mt-4">
+                    <div class="w-16 h-16 bg-red-100 dark:bg-red-900/30 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-exclamation-triangle text-3xl"></i>
+                    </div>
+                    <h3 class="text-2xl font-black text-gray-800 dark:text-white mb-2">Warning: Data Reset!</h3>
+                    <p class="text-gray-600 dark:text-gray-300">You are about to completely erase all DCR Collection History from the database. This action is <strong>permanent</strong> and cannot be undone.</p>
+                </div>
+                <div class="bg-blue-50 dark:bg-gray-900/50 p-4 rounded-lg mb-6 border border-blue-100 dark:border-gray-700 text-center">
+                    <p class="text-sm text-gray-700 dark:text-gray-300 mb-3 font-semibold">It is highly recommended to export all data before erasing.</p>
+                    <button onclick="window.exportDcrToExcel(true)" class="w-full px-4 py-3 bg-green-600 text-white rounded-lg shadow hover:bg-green-700 transition font-bold flex items-center justify-center">
+                        <i class="fas fa-file-excel mr-2"></i> Export All Data to Excel (Day Wise)
+                    </button>
+                </div>
+                <div class="flex justify-end space-x-3 border-t dark:border-gray-700 pt-4">
+                    <button onclick="document.getElementById('dcr_reset_modal').classList.add('hidden')" class="px-5 py-2 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white rounded-lg font-semibold hover:bg-gray-300 dark:hover:bg-gray-600 transition">Cancel</button>
+                    <button onclick="handleResetDcrRecordsConfirm()" class="px-5 py-2 bg-red-600 text-white rounded-lg font-bold shadow hover:bg-red-700 transition flex items-center">
+                        <i class="fas fa-trash-alt mr-2"></i> Yes, Erase Everything
+                    </button>
                 </div>
             </div>
         </div>
@@ -484,16 +555,21 @@ window.showDcrBreakdown = (recordId) => {
     document.getElementById('dcr_breakdown_modal').classList.remove('hidden');
 };
 
-window.handleResetDcrRecords = () => {
-    if (confirm("Are you sure you want to completely clear all DCR collection history? This action cannot be undone.")) {
-        DB.resetDcrRecords();
-        showToast("DCR History Reset Successfully!", true);
-        navigate('admin_dcr');
-        setTimeout(() => { switchDcrTab('history'); }, 100);
-    }
+window.handleResetDcrRecordsConfirm = () => {
+    DB.requestReset('dcr');
+    document.getElementById('dcr_reset_modal').classList.add('hidden');
+    showToast("DCR Reset Scheduled in 30 minutes.", true);
+    navigate('admin_dcr');
 };
 
-window.exportDcrToExcel = () => {
+window.handleCancelResetDcr = () => {
+    DB.cancelReset('dcr');
+    showToast("DCR Reset Cancelled.");
+    if (window.dcrTimerInterval) clearInterval(window.dcrTimerInterval);
+    navigate('admin_dcr');
+};
+
+window.exportDcrToExcel = (exportAll = false) => {
     const records = DB.getDcrRecords();
     const settings = DB.getDcrSettings();
     if (!records.length) {
@@ -506,8 +582,13 @@ window.exportDcrToExcel = () => {
     const headers = ['Date', 'Roll No', 'Student Name', 'Year', ...fixedHeaders, 'Development Fee', 'Form Fill Up Fee', 'Total Amount (₹)'];
     
     // Apply current date filter if active
-    const dateFilter = window.currentDcrDateFilter;
-    const filteredRecords = dateFilter ? records.filter(r => new Date(r.timestamp).toISOString().split('T')[0] === dateFilter) : records;
+    const dateFilter = exportAll ? null : window.currentDcrDateFilter;
+    const getLocalDate = (ts) => {
+        const d = new Date(ts);
+        return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    };
+    
+    const filteredRecords = dateFilter ? records.filter(r => getLocalDate(r.timestamp) === dateFilter) : records;
 
     const sortedRecords = [...filteredRecords].sort((a, b) => {
         if (!a.isFormFillUp && b.isFormFillUp) return -1;

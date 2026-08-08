@@ -1,7 +1,17 @@
 function renderAdminReports() {
     window.currentAdminView = 'reports';
 
-    const students = DB.getStudents().filter(s => (s.year || '').trim() === '+2 2nd year' && s.councilRollNo && s.councilRollNo.trim() !== '');
+    const rawStudents = DB.getStudents().filter(s => (s.year || '').trim() === '+2 2nd year' && s.councilRollNo && s.councilRollNo.trim() !== '');
+    
+    const students = [];
+    const seen = new Set();
+    rawStudents.forEach(s => {
+        const key = s.rollNo || s._id;
+        if (key && !seen.has(key)) {
+            seen.add(key);
+            students.push(s);
+        }
+    });
     
     // Group by Council Roll No
     const rollGroups = {};

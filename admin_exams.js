@@ -8,9 +8,14 @@ function renderAdminExams() {
     <div>
         <div class="flex justify-between items-center mb-6">
             <h2 class="text-2xl font-bold text-gray-800 dark:text-white">Exams & Results Management</h2>
-            <button onclick="showCreateExamModal()" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-blue-800 transition flex items-center shadow-md">
-                <i class="fas fa-plus mr-2"></i> Create New Exam
-            </button>
+            <div class="flex space-x-3">
+                <button onclick="showTimetableModal()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition flex items-center shadow-md">
+                    <i class="fas fa-calendar-alt mr-2"></i> Generate Timetable
+                </button>
+                <button onclick="showCreateExamModal()" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-blue-800 transition flex items-center shadow-md">
+                    <i class="fas fa-plus mr-2"></i> Create New Exam
+                </button>
+            </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -69,11 +74,10 @@ function renderAdminExams() {
                             <div class="md:col-span-1">
                                 <label class="block text-sm font-medium mb-1">Examination Type</label>
                                 <select id="ex_type" required class="w-full px-3 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                                    <option value="Unit Test">Unit Test</option>
-                                    <option value="Mid Semester">Mid Semester</option>
-                                    <option value="Semester Exam">Semester Exam</option>
-                                    <option value="Annual Exam">Annual Exam</option>
-                                    <option value="Final Examination">Final Examination</option>
+                                    <option value="Internal">Internal</option>
+                                    <option value="Half Yearly">Half Yearly</option>
+                                    <option value="Annual">Annual</option>
+                                    <option value="Promotion Test">Promotion Test</option>
                                 </select>
                             </div>
                             <div class="md:col-span-1">
@@ -99,6 +103,72 @@ function renderAdminExams() {
                 
                 <div class="mt-4 pt-4 border-t dark:border-gray-700 flex justify-end">
                     <button type="submit" form="createExamForm" class="px-6 py-2 bg-primary text-white rounded-lg hover:bg-blue-800">Save Exam Configuration</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Generate Timetable Modal -->
+        <div id="timetableModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center animate-fade-in p-4">
+            <div class="bg-white dark:bg-gray-800 rounded-xl p-6 max-w-4xl w-full shadow-2xl max-h-[90vh] flex flex-col">
+                <div class="flex justify-between items-center mb-4 border-b dark:border-gray-700 pb-2">
+                    <h3 class="text-xl font-bold text-gray-800 dark:text-white"><i class="fas fa-calendar-alt text-purple-600 mr-2"></i> Generate Exam Timetable</h3>
+                    <button onclick="document.getElementById('timetableModal').classList.add('hidden')" class="text-gray-500 hover:text-red-500">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <div class="overflow-y-auto flex-grow pr-2" id="timetableWizard">
+                    <!-- Step 1 -->
+                    <div id="tt_step1">
+                        <h4 class="font-semibold text-primary mb-4">Step 1: Basic Information</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Target Year</label>
+                                <select id="tt_year" class="w-full px-3 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                                    <option value="+2 1st year">+2 1st year</option>
+                                    <option value="+2 2nd year">+2 2nd year</option>
+                                    <option value="All Years">All Years</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Exam Type</label>
+                                <select id="tt_type" class="w-full px-3 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                                    <option value="Internal">Internal</option>
+                                    <option value="Promotion Test">Promotion Test</option>
+                                    <option value="Half Yearly">Half Yearly</option>
+                                    <option value="Annual">Annual</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Number of Days / Subjects</label>
+                                <input type="number" id="tt_days" min="1" max="20" value="5" class="w-full px-3 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                            </div>
+                        </div>
+                        <div class="flex justify-end">
+                            <button onclick="setupTimetableStep2()" class="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">Next Step <i class="fas fa-arrow-right ml-2"></i></button>
+                        </div>
+                    </div>
+                    
+                    <!-- Step 2 -->
+                    <div id="tt_step2" class="hidden">
+                        <h4 class="font-semibold text-primary mb-4 flex justify-between items-center">
+                            Step 2: Subject Scheduling
+                            <button onclick="document.getElementById('tt_step1').classList.remove('hidden'); document.getElementById('tt_step2').classList.add('hidden');" class="text-sm bg-gray-200 text-gray-700 px-3 py-1 rounded hover:bg-gray-300">
+                                <i class="fas fa-arrow-left mr-1"></i> Back
+                            </button>
+                        </h4>
+                        <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-4 mb-4 text-sm text-gray-700 dark:text-gray-300">
+                            <strong>Note:</strong> Enter times in clear text (e.g., "10:00 AM - 1:00 PM").
+                        </div>
+                        <form id="generateTimetableForm" onsubmit="generateTimetable(event)">
+                            <div id="tt_subjectsContainer" class="space-y-4 mb-4">
+                                <!-- Dynamic rows -->
+                            </div>
+                            <div class="mt-4 pt-4 border-t dark:border-gray-700 flex justify-end">
+                                <button type="submit" class="px-6 py-2 bg-purple-600 text-white font-bold shadow-lg rounded-lg hover:bg-purple-700 transition transform hover:-translate-y-1">Generate & Publish Timetable</button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             </div>
         </div>
@@ -199,6 +269,9 @@ function manageExam(id) {
                 <p class="text-sm text-gray-500">${exam.courseClass} | ${exam.academicSession}</p>
             </div>
             ${!exam.isPublished ? `
+                <button onclick="saveAllStudentMarks('${exam.id}')" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center shadow-md mr-4">
+                    <i class="fas fa-save mr-2"></i> Save All Marks
+                </button>
                 <button onclick="publishExam('${exam.id}')" class="px-6 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition flex items-center shadow-md">
                     <i class="fas fa-bullhorn mr-2"></i> Publish Results
                 </button>
@@ -217,7 +290,6 @@ function manageExam(id) {
                             <th class="px-4 py-4 font-semibold">Roll No</th>
                             <th class="px-4 py-4 font-semibold">Student Name</th>
                             ${exam.subjects.map(s => `<th class="px-4 py-4 font-semibold text-center" title="Full Marks: ${s.fullMark}">${s.name}<br><span class="text-xs text-gray-500">(FM: ${s.fullMark})</span></th>`).join('')}
-                            <th class="px-4 py-4 font-semibold text-right">Action</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
@@ -232,13 +304,6 @@ function manageExam(id) {
                                         <input type="number" min="0" max="${subj.fullMark}" class="w-16 px-2 py-1 text-center border rounded dark:bg-gray-700 dark:border-gray-600 input-mark" data-subj="${subj.name}" value="${result.marks[subj.name] !== undefined ? result.marks[subj.name] : ''}" ${exam.isPublished ? 'disabled' : ''}>
                                     </td>
                                 `).join('')}
-                                <td class="px-4 py-3 text-right">
-                                    ${!exam.isPublished ? `
-                                        <button onclick="saveStudentMarks('${exam.id}', '${s.rollNo}')" class="text-blue-500 hover:text-blue-700 font-semibold px-2 py-1 rounded hover:bg-blue-50 dark:hover:bg-blue-900/30 transition">
-                                            Save
-                                        </button>
-                                    ` : '<span class="text-gray-400"><i class="fas fa-lock"></i> Locked</span>'}
-                                </td>
                             </tr>
                             `;
                         }).join('')}
@@ -249,37 +314,61 @@ function manageExam(id) {
     </div>
     `;
     
-    document.getElementById('app-content').innerHTML = renderAdminLayout(content);
+    setAppContent(renderAdminLayout(content));
 }
 
-function saveStudentMarks(examId, rollNo) {
-    const row = document.getElementById(`row_${rollNo}`);
-    if(!row) return;
+window.saveAllStudentMarks = (examId) => {
+    const tbody = document.querySelector('tbody');
+    if(!tbody) return;
 
-    const markInputs = row.querySelectorAll('.input-mark');
+    const rows = tbody.querySelectorAll('tr[id^="row_"]');
     
-    let marks = {};
-    markInputs.forEach(input => {
-        const subj = input.getAttribute('data-subj');
-        const val = input.value;
-        if(val !== '') marks[subj] = parseFloat(val);
+    let exams = DB.getExams();
+    let examIndex = exams.findIndex(e => e.id === examId);
+    if(examIndex === -1) return;
+    
+    if(!exams[examIndex].results) exams[examIndex].results = {};
+    
+    rows.forEach(row => {
+        const rollNo = row.id.replace('row_', '');
+        const markInputs = row.querySelectorAll('.input-mark');
+        
+        let marks = {};
+        markInputs.forEach(input => {
+            const subj = input.getAttribute('data-subj');
+            const val = input.value;
+            if(val !== '') marks[subj] = parseFloat(val);
+        });
+
+        exams[examIndex].results[rollNo] = { marks: marks, attendancePct: '' };
     });
 
-    DB.saveExamResult(examId, rollNo, marks);
-    
-    const saveBtn = row.querySelector('button');
-    const originalText = saveBtn.innerText;
-    saveBtn.innerHTML = '<i class="fas fa-check text-green-500"></i>';
-    setTimeout(() => { saveBtn.innerText = originalText; }, 1500);
+    DB.set('exams', exams);
+    showToast('All marks saved successfully!');
 }
 
 function publishExam(examId) {
     if(confirm('Are you sure you want to publish this result? This action cannot be undone and students will immediately see their results.')) {
+        let exams = DB.getExams();
+        let exam = exams.find(e => e.id === examId);
+        if(!exam) return;
+        
+        const dateStr = new Date().toLocaleDateString('en-GB');
+        
         DB.updateExam(examId, { 
             isPublished: true, 
-            publishDate: new Date().toLocaleDateString('en-GB') // DD/MM/YYYY
+            publishDate: dateStr
         });
-        showToast('Results published successfully!');
+
+        DB.addNotice({
+            title: `Result Published for ${exam.targetYear}`,
+            content: `Your ${exam.examType} examination results have been officially published. Students can log in to the school portal to view their results. For any discrepancies, please contact the school office.\n\nNarayani Science Higher Secondary School`,
+            pinned: true,
+            date: dateStr,
+            author: 'System Admin'
+        });
+
+        showToast('Results published successfully & Notice sent!');
         manageExam(examId); // refresh view
     }
 }
@@ -290,4 +379,116 @@ window.handleDeleteExam = (examId) => {
         showToast("Exam Deleted Successfully", true);
         navigate('admin_exams');
     }
+};
+
+// ---------------------------------------------------
+// TIMETABLE GENERATOR LOGIC
+// ---------------------------------------------------
+
+window.showTimetableModal = () => {
+    document.getElementById('timetableModal').classList.remove('hidden');
+    document.getElementById('tt_step1').classList.remove('hidden');
+    document.getElementById('tt_step2').classList.add('hidden');
+    document.getElementById('tt_subjectsContainer').innerHTML = '';
+};
+
+window.setupTimetableStep2 = () => {
+    const days = parseInt(document.getElementById('tt_days').value);
+    if (isNaN(days) || days < 1) {
+        showToast('Please enter a valid number of days', 'error');
+        return;
+    }
+    
+    const container = document.getElementById('tt_subjectsContainer');
+    container.innerHTML = '';
+    
+    for (let i = 1; i <= days; i++) {
+        container.innerHTML += `
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3 bg-white dark:bg-gray-800 p-3 rounded-lg border dark:border-gray-700 shadow-sm tt_row">
+                <div class="md:col-span-1">
+                    <label class="block text-xs font-medium text-gray-500 mb-1">Date</label>
+                    <input type="date" required class="tt_date w-full px-3 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm">
+                </div>
+                <div class="md:col-span-1">
+                    <label class="block text-xs font-medium text-gray-500 mb-1">Time</label>
+                    <input type="text" placeholder="10:00 AM - 1:00 PM" required class="tt_time w-full px-3 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm">
+                </div>
+                <div class="md:col-span-1">
+                    <label class="block text-xs font-medium text-gray-500 mb-1">Subject</label>
+                    <input type="text" placeholder="Subject Name" required class="tt_subj w-full px-3 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm">
+                </div>
+                <div class="md:col-span-1">
+                    <label class="block text-xs font-medium text-gray-500 mb-1">Full Mark</label>
+                    <input type="number" placeholder="100" required class="tt_mark w-full px-3 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm">
+                </div>
+            </div>
+        `;
+    }
+    
+    document.getElementById('tt_step1').classList.add('hidden');
+    document.getElementById('tt_step2').classList.remove('hidden');
+};
+
+window.generateTimetable = (e) => {
+    e.preventDefault();
+    
+    const year = document.getElementById('tt_year').value;
+    const type = document.getElementById('tt_type').value;
+    
+    const rows = document.querySelectorAll('.tt_row');
+    const schedule = [];
+    
+    rows.forEach(row => {
+        schedule.push({
+            date: row.querySelector('.tt_date').value,
+            time: row.querySelector('.tt_time').value,
+            subject: row.querySelector('.tt_subj').value,
+            mark: row.querySelector('.tt_mark').value
+        });
+    });
+    
+    // Generate HTML Table
+    let tableHtml = `
+    <div style="font-family: sans-serif;">
+        <p style="margin-bottom: 15px;">The <strong>${type}</strong> for <strong>${year}</strong> has been scheduled as follows:</p>
+        <table style="width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px;">
+            <thead>
+                <tr style="background-color: #f3f4f6; text-align: left;">
+                    <th style="padding: 12px; border: 1px solid #e5e7eb;">Date</th>
+                    <th style="padding: 12px; border: 1px solid #e5e7eb;">Time</th>
+                    <th style="padding: 12px; border: 1px solid #e5e7eb;">Subject</th>
+                    <th style="padding: 12px; border: 1px solid #e5e7eb;">Full Mark</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${schedule.map(s => `
+                    <tr>
+                        <td style="padding: 12px; border: 1px solid #e5e7eb;">${new Date(s.date).toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'})}</td>
+                        <td style="padding: 12px; border: 1px solid #e5e7eb;">${s.time}</td>
+                        <td style="padding: 12px; border: 1px solid #e5e7eb; font-weight: bold;">${s.subject}</td>
+                        <td style="padding: 12px; border: 1px solid #e5e7eb;">${s.mark}</td>
+                    </tr>
+                `).join('')}
+            </tbody>
+        </table>
+        <p style="margin-top: 20px; font-size: 12px; color: #6b7280;">All students must carry their college ID cards during the examination. Mobile phones are strictly prohibited.</p>
+    </div>
+    `;
+    
+    // Auto-create Notice
+    const notices = DB.getNotices() || [];
+    const newNotice = {
+        id: 'N' + Date.now(),
+        title: `${year} - ${type} Timetable`,
+        date: new Date().toISOString().split('T')[0],
+        createdAt: new Date().toISOString(),
+        content: tableHtml,
+        target: year === 'All Years' ? 'All' : year
+    };
+    
+    notices.push(newNotice);
+    DB.set('notices', notices);
+    
+    document.getElementById('timetableModal').classList.add('hidden');
+    showToast('Timetable Generated and Published to Notice Board!', 'success');
 };

@@ -2,6 +2,8 @@
 
 function renderAdminSeating() {
     window.currentAdminView = 'seating';
+    const staffList = DB.getStaff();
+    const staffOptions = staffList.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
     
     return `
     <div>
@@ -38,6 +40,25 @@ function renderAdminSeating() {
                         <input type="number" id="seat_totalDays" min="1" max="30" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white" required placeholder="e.g. 3" oninput="generateDayInputs()">
                     </div>
                 </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Centre Superintendent</label>
+                        <select id="seat_superintendent" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white" onchange="generateDayInputs()">
+                            <option value="">Select Staff</option>
+                            ${staffOptions}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Deputy Superintendent</label>
+                        <select id="seat_deputySuperintendent" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white" onchange="generateDayInputs()">
+                            <option value="">Select Staff</option>
+                            ${staffOptions}
+                        </select>
+                    </div>
+                </div>
+
+
 
                 <div id="hallsContainer" class="space-y-6 mb-6">
                     <!-- Dynamic Hall Inputs will appear here -->
@@ -180,6 +201,9 @@ window.generateDayInputs = () => {
     container.innerHTML = '';
     
     const staffList = DB.getStaff();
+    const superintendent = document.getElementById('seat_superintendent')?.value || '';
+    const deputySuperintendent = document.getElementById('seat_deputySuperintendent')?.value || '';
+    const availableStaffList = staffList.filter(s => s.name !== superintendent && s.name !== deputySuperintendent);
     
     if (totalDays > 0) {
         styleContainer.classList.remove('hidden');
@@ -190,7 +214,7 @@ window.generateDayInputs = () => {
             for (let hIndex = 0; hIndex < totalHalls; hIndex++) {
                 const hId = hIndex + 1;
                 const shiftOffset = i; // Shift the starting staff by the day number
-                const autoAssignedStaffName = staffList.length > 0 ? staffList[(hIndex + shiftOffset) % staffList.length].name : null;
+                const autoAssignedStaffName = availableStaffList.length > 0 ? availableStaffList[(hIndex + shiftOffset) % availableStaffList.length].name : null;
                 
                 const staffCheckboxesHtml = staffList.map((s) => {
                     // Check if there is saved manual data for this hall, otherwise use auto-assignment
@@ -228,9 +252,24 @@ window.generateDayInputs = () => {
                             <label class="block text-xs font-medium mb-1">Date</label>
                             <input type="date" id="day_date_${i}" required class="w-full px-3 py-1.5 rounded border dark:bg-gray-700 dark:border-gray-600" value="${dayData.date}">
                         </div>
-                        <div>
+                        <div class="flex flex-col">
                             <label class="block text-xs font-medium mb-1">Subject</label>
-                            <input type="text" id="day_subject_${i}" required class="w-full px-3 py-1.5 rounded border dark:bg-gray-700 dark:border-gray-600" placeholder="e.g. Mathematics" value="${dayData.subject}">
+                            <select id="day_subject_${i}" required class="w-full px-3 py-1.5 rounded border dark:bg-gray-700 dark:border-gray-600 mb-2" onchange="document.getElementById('day_subject_custom_${i}').classList.toggle('hidden', this.value !== 'Custom'); if(this.value === 'Custom') document.getElementById('day_subject_custom_${i}').focus();">
+                                <option value="">Select Subject</option>
+                                <optgroup label="Compulsory Subjects">
+                                    <option value="MIL ODIA" ${dayData.subject === 'MIL ODIA' ? 'selected' : ''}>MIL ODIA</option>
+                                    <option value="ENGLISH" ${dayData.subject === 'ENGLISH' ? 'selected' : ''}>ENGLISH</option>
+                                    <option value="POLITICAL SCIENCE" ${dayData.subject === 'POLITICAL SCIENCE' ? 'selected' : ''}>POLITICAL SCIENCE</option>
+                                    <option value="HISTORY" ${dayData.subject === 'HISTORY' ? 'selected' : ''}>HISTORY</option>
+                                </optgroup>
+                                <optgroup label="Optional Subjects">
+                                    <option value="Odia Optional" ${dayData.subject === 'Odia Optional' ? 'selected' : ''}>Odia Optional</option>
+                                    <option value="Education" ${dayData.subject === 'Education' ? 'selected' : ''}>Education</option>
+                                    <option value="Economics" ${dayData.subject === 'Economics' ? 'selected' : ''}>Economics</option>
+                                </optgroup>
+                                <option value="Custom" ${!['', 'MIL ODIA', 'ENGLISH', 'POLITICAL SCIENCE', 'HISTORY', 'Odia Optional', 'Education', 'Economics'].includes(dayData.subject) && dayData.subject ? 'selected' : ''}>Custom (Type Below)</option>
+                            </select>
+                            <input type="text" id="day_subject_custom_${i}" class="${!['', 'MIL ODIA', 'ENGLISH', 'POLITICAL SCIENCE', 'HISTORY', 'Odia Optional', 'Education', 'Economics'].includes(dayData.subject) && dayData.subject ? '' : 'hidden'} w-full px-3 py-1.5 rounded border dark:bg-gray-700 dark:border-gray-600" placeholder="Type custom subject" value="${!['', 'MIL ODIA', 'ENGLISH', 'POLITICAL SCIENCE', 'HISTORY', 'Odia Optional', 'Education', 'Economics'].includes(dayData.subject) && dayData.subject ? dayData.subject : ''}">
                         </div>
                         <div>
                             <label class="block text-xs font-medium mb-1">Time</label>
@@ -257,6 +296,7 @@ window.generateDayInputs = () => {
                 </div>
             `;
         }
+        
     } else {
         styleContainer.classList.add('hidden');
     }
@@ -310,11 +350,7 @@ window.handleSeatingSetupSubmit = (e) => {
     }
     
     const allStudents = DB.getStudents().filter(s => s.year === targetYear);
-    
-    if (totalGlobalCapacity < allStudents.length) {
-        showToast(`Error: Capacity (${totalGlobalCapacity}) < Students (${allStudents.length})`, true);
-        return;
-    }
+
     
     const validStudents = [];
     const missingRollStudents = [];
@@ -344,13 +380,31 @@ window.handleSeatingSetupSubmit = (e) => {
     
     const examDays = [];
     const multiDayData = [];
-    let currentDayStudents = [...validStudents];
     
     for (let day = 1; day <= totalDays; day++) {
         const date = document.getElementById(`day_date_${day}`).value;
-        const subject = document.getElementById(`day_subject_${day}`).value;
+        let subject = document.getElementById(`day_subject_${day}`).value.trim();
+        if (subject === 'Custom') {
+            subject = document.getElementById(`day_subject_custom_${day}`).value.trim();
+        }
         const time = document.getElementById(`day_time_${day}`).value;
         const style = document.getElementById(`day_style_${day}`).value;
+        
+        const lowerSubject = subject.toLowerCase();
+        const optionalSubjectsList = ["odia optional", "education", "economics"];
+        let currentDayStudents = [...validStudents];
+        
+        if (optionalSubjectsList.includes(lowerSubject)) {
+            currentDayStudents = validStudents.filter(s => 
+                (s.optionalSubject1 && s.optionalSubject1.toLowerCase() === lowerSubject) ||
+                (s.optionalSubject2 && s.optionalSubject2.toLowerCase() === lowerSubject)
+            );
+        }
+        
+        if (totalGlobalCapacity < currentDayStudents.length) {
+            showToast(`Error on Day ${day}: Capacity (${totalGlobalCapacity}) is less than Students (${currentDayStudents.length}) for subject ${subject}`, true);
+            return;
+        }
         
         const dayStaff = {};
         for (let h = 1; h <= totalHalls; h++) {
@@ -361,7 +415,7 @@ window.handleSeatingSetupSubmit = (e) => {
         
         examDays.push({ date, subject, time, staff: dayStaff });
         
-        if (day > 1 && halls.length > 0) {
+        if (day > 1 && halls.length > 0 && !optionalSubjectsList.includes(lowerSubject)) {
             const shiftAmount = halls[0].capacity;
             const shiftedPart = currentDayStudents.splice(0, shiftAmount);
             currentDayStudents = currentDayStudents.concat(shiftedPart);
@@ -370,9 +424,12 @@ window.handleSeatingSetupSubmit = (e) => {
         multiDayData.push({ dayNumber: day, date, subject, style, layout: generateLayout(currentDayStudents, halls, style) });
     }
     
-    currentSeatingData = { examType, targetYear, halls, days: multiDayData };
+    const superintendent = document.getElementById('seat_superintendent')?.value || '';
+    const deputySuperintendent = document.getElementById('seat_deputySuperintendent')?.value || '';
     
-    generateDutyChart(examType, targetYear, examDays, halls);
+    currentSeatingData = { examType, targetYear, halls, days: multiDayData, superintendent, deputySuperintendent };
+    
+    generateDutyChart(examType, targetYear, examDays, halls, superintendent, deputySuperintendent);
     renderSeatingChartUI();
 };
 
@@ -487,6 +544,10 @@ function renderSeatingChartUI() {
                         <h2 class="text-3xl font-bold uppercase text-black">${currentSeatingData.examType} Exam - Day ${dayInfo.dayNumber}</h2>
                         <h3 class="text-xl font-bold mt-1 text-black">Subject: ${dayInfo.subject} | Date: ${dayInfo.date ? new Date(dayInfo.date).toLocaleDateString() : 'N/A'}</h3>
                         <p class="text-lg font-semibold mt-2 text-black">Target Batch: ${currentSeatingData.targetYear} | Room: ${room.hallName}</p>
+                        <div class="flex justify-center space-x-8 mt-2 text-sm font-bold text-gray-700">
+                            <span>Centre Supdt: ${currentSeatingData.superintendent || 'N/A'}</span>
+                            <span>Deputy Supdt: ${currentSeatingData.deputySuperintendent || 'N/A'}</span>
+                        </div>
                     </div>
                     
                     <div class="w-full flex justify-center mb-6 min-w-[600px]">
@@ -667,7 +728,7 @@ window.printDutyChart = () => {
     }, 1000);
 };
 
-function generateDutyChart(examType, targetYear, examDays, halls) {
+function generateDutyChart(examType, targetYear, examDays, halls, superintendent, deputySuperintendent) {
     const container = document.getElementById('seatingDutyChart');
     if (!container) return;
     
@@ -675,6 +736,10 @@ function generateDutyChart(examType, targetYear, examDays, halls) {
         <div class="text-center mb-6">
             <h2 class="text-2xl font-bold uppercase border-b pb-2">Exam Duty Chart</h2>
             <h3 class="text-lg mt-2">${examType} Exam - ${targetYear}</h3>
+        </div>
+        <div class="flex justify-between items-center mb-6 px-4 bg-gray-50 dark:bg-gray-800 p-3 border rounded text-black dark:text-white">
+            <div><span class="font-bold">Centre Superintendent:</span> ${superintendent || 'N/A'}</div>
+            <div><span class="font-bold">Deputy Superintendent:</span> ${deputySuperintendent || 'N/A'}</div>
         </div>
     `;
     

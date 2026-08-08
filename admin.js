@@ -11,7 +11,7 @@ window.toggleAdminSidebar = () => {
 
 function renderAdminLayout(content) {
     return `
-    <div class="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-gray-900 w-full animate-fade-in relative">
+    <div class="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-gray-900 w-full relative" id="admin-layout-root">
         
         <!-- Mobile Header with Hamburger -->
         <div class="md:hidden flex items-center justify-between bg-white dark:bg-gray-800 p-4 border-b border-gray-200 dark:border-gray-700 sticky top-16 z-30 shadow-sm">
@@ -73,19 +73,34 @@ function renderAdminLayout(content) {
                     <button onclick="navigate('admin_seating')" class="w-full text-left px-4 py-2.5 rounded-lg hover:bg-blue-50 hover:text-primary dark:hover:bg-gray-700 transition-colors text-gray-600 dark:text-gray-300 ${window.currentAdminView === 'seating' ? 'bg-blue-50 text-primary dark:bg-gray-700' : ''}">
                         <i class="fas fa-chair w-6"></i> Sitting Arrangement
                     </button>
+                    <button onclick="navigate('admin_statement')" class="w-full text-left px-4 py-2.5 rounded-lg hover:bg-blue-50 hover:text-primary dark:hover:bg-gray-700 transition-colors text-gray-600 dark:text-gray-300 ${window.currentAdminView === 'statement' ? 'bg-blue-50 text-primary dark:bg-gray-700' : ''}">
+                        <i class="fas fa-file-invoice w-6"></i> Question Paper Statement
+                    </button>
                     <button onclick="navigate('admin_credentials')" class="w-full text-left px-4 py-2.5 rounded-lg hover:bg-blue-50 hover:text-primary dark:hover:bg-gray-700 transition-colors text-gray-600 dark:text-gray-300">
                         <i class="fas fa-key w-6"></i> Credentials
                     </button>
+                    <button onclick="navigate('admin_certificate')" class="w-full text-left px-4 py-2.5 rounded-lg hover:bg-blue-50 hover:text-primary dark:hover:bg-gray-700 transition-colors ${window.currentAdminView === 'certificate' ? 'bg-blue-50 text-primary dark:bg-gray-700' : 'text-gray-600 dark:text-gray-300'}">
+                        <i class="fas fa-award w-6"></i> Achievement Certificate
+                    </button>
                     <a href="#" onclick="navigate('admin_scholarships')" class="flex items-center px-4 py-2.5 rounded-lg hover:bg-blue-50 hover:text-primary dark:hover:bg-gray-700 transition-colors ${window.currentAdminView === 'scholarships' ? 'bg-blue-50 text-primary dark:bg-gray-700' : 'text-gray-600 dark:text-gray-300'}">
-                        <i class="fas fa-award w-6"></i> Scholarships
+                        <i class="fas fa-graduation-cap w-6"></i> Scholarships
                     </a>
                     <button onclick="navigate('admin_reports')" class="w-full text-left px-4 py-2.5 rounded-lg hover:bg-blue-50 hover:text-primary dark:hover:bg-gray-700 transition-colors ${window.currentAdminView === 'reports' ? 'bg-blue-50 text-primary dark:bg-gray-700' : 'text-gray-600 dark:text-gray-300'}">
                         <i class="fas fa-exclamation-triangle w-6 text-red-500"></i> Reports & Anomalies
                     </button>
-                    <button onclick="navigate('admin_college')" class="w-full text-left px-4 py-2.5 rounded-lg hover:bg-blue-50 hover:text-primary dark:hover:bg-gray-700 transition-colors text-gray-600 dark:text-gray-300">
-                        <i class="fas fa-cogs w-6"></i> Settings
-                    </button>
+                    <a href="#" onclick="navigate('admin_settings')" class="flex items-center px-4 py-2.5 rounded-lg hover:bg-blue-50 hover:text-primary dark:hover:bg-gray-700 transition-colors ${window.currentAdminView === 'settings' ? 'bg-blue-50 text-primary dark:bg-gray-700' : 'text-gray-600 dark:text-gray-300'}">
+                        <i class="fas fa-cog w-6"></i> Settings
+                    </a>
                 </nav>
+                
+                <div class="mt-8 pt-4 border-t border-gray-200 dark:border-gray-700 space-y-2">
+                    <button onclick="toggleTheme()" class="w-full text-left px-4 py-2.5 rounded-lg hover:bg-blue-50 hover:text-primary dark:hover:bg-gray-700 transition-colors text-gray-600 dark:text-gray-300">
+                        <i class="fas fa-moon w-6"></i> Toggle Theme
+                    </button>
+                    <button onclick="logout()" class="w-full text-left px-4 py-2.5 rounded-lg hover:bg-red-50 text-red-500 transition-colors">
+                        <i class="fas fa-sign-out-alt w-6"></i> Logout
+                    </button>
+                </div>
             </div>
         </aside>
 
@@ -107,7 +122,7 @@ function renderAdminLayout(content) {
                     <p><span class="text-gray-500">Password:</span> <strong id="credPass" class="text-gray-900 dark:text-white"></strong></p>
                 </div>
                 <div class="flex justify-center space-x-4">
-                    <button onclick="document.getElementById('credModal').classList.add('hidden')" class="px-6 py-2 bg-gray-200 text-gray-800 dark:bg-gray-700 dark:text-white rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition">Close</button>
+                    <button onclick="closeCredModalAndReload()" class="px-6 py-2 bg-gray-200 text-gray-800 dark:bg-gray-700 dark:text-white rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition">Close</button>
                     <button onclick="document.getElementById('credModal').classList.add('hidden'); document.getElementById('addStudentModal').classList.remove('hidden');" class="px-6 py-2 bg-primary text-white rounded-lg hover:bg-blue-800 transition shadow">Add Another</button>
                 </div>
             </div>
@@ -128,11 +143,11 @@ function renderAdminLayout(content) {
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-sm font-medium mb-1">Student Name</label>
-                            <input type="text" id="editStudentName" required class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                            <input type="text" id="editStudentName" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white">
                         </div>
                         <div>
                             <label class="block text-sm font-medium mb-1">College Roll Number</label>
-                            <input type="text" id="editStudentRoll" required class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                            <input type="text" id="editStudentRoll" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white">
                         </div>
                         <div>
                             <label class="block text-sm font-medium mb-1">Council Roll Number</label>
@@ -150,6 +165,53 @@ function renderAdminLayout(content) {
                                 <option value="Female">Female</option>
                                 <option value="Other">Other</option>
                             </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Optional Subject 1</label>
+                            <select id="editStudentOptional1" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white" onchange="validateOptionals('editStudent')">
+                                <option value="">Select Optional Subject 1</option>
+                                <option value="Odia Optional">Odia Optional</option>
+                                <option value="Education">Education</option>
+                                <option value="Economics">Economics</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Optional Subject 2</label>
+                            <select id="editStudentOptional2" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white" onchange="validateOptionals('editStudent')">
+                                <option value="">Select Optional Subject 2</option>
+                                <option value="Odia Optional">Odia Optional</option>
+                                <option value="Education">Education</option>
+                                <option value="Economics">Economics</option>
+                            </select>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium mb-2">Compulsory Subjects</label>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-2" id="editStudentCompulsory">
+                                <label class="flex items-center space-x-2 p-2 border rounded dark:border-gray-600 bg-gray-50 dark:bg-gray-700">
+                                    <input type="checkbox" value="MIL ODIA" class="edit-compulsory-checkbox rounded text-primary focus:ring-primary">
+                                    <span class="text-sm">MIL ODIA</span>
+                                </label>
+                                <label class="flex items-center space-x-2 p-2 border rounded dark:border-gray-600 bg-gray-50 dark:bg-gray-700">
+                                    <input type="checkbox" value="ENGLISH" class="edit-compulsory-checkbox rounded text-primary focus:ring-primary">
+                                    <span class="text-sm">ENGLISH</span>
+                                </label>
+                                <label class="flex items-center space-x-2 p-2 border rounded dark:border-gray-600 bg-gray-50 dark:bg-gray-700">
+                                    <input type="checkbox" value="POLITICAL SCIENCE" class="edit-compulsory-checkbox rounded text-primary focus:ring-primary">
+                                    <span class="text-sm">POLITICAL SCIENCE</span>
+                                </label>
+                                <label class="flex items-center space-x-2 p-2 border rounded dark:border-gray-600 bg-gray-50 dark:bg-gray-700">
+                                    <input type="checkbox" value="HISTORY" class="edit-compulsory-checkbox rounded text-primary focus:ring-primary">
+                                    <span class="text-sm">HISTORY</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Mobile Number</label>
+                            <input type="tel" id="editStudentMobile" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Optional">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Email Address</label>
+                            <input type="email" id="editStudentEmail" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Optional">
                         </div>
                         <div>
                             <label class="block text-sm font-medium mb-1">Father's Name</label>
@@ -177,13 +239,24 @@ function renderAdminLayout(content) {
 
 function renderAdminDashboard() {
     window.currentAdminView = 'admin';
-    const students = DB.getStudents();
+    const rawStudents = DB.getStudents();
+    const uniqueStudents = [];
+    const seen = new Set();
+    rawStudents.forEach(s => {
+        const key = (s.rollNo || '') + '_' + (s.year || '');
+        if (!seen.has(key)) {
+            seen.add(key);
+            uniqueStudents.push(s);
+        }
+    });
+    const students = uniqueStudents;
+
     const staff = DB.getStaff();
     const notices = DB.getNotices();
     const gallery = DB.getGallery();
 
-    const teachingStaff = staff.filter(s => s.type === 'Teaching').length;
-    const nonTeachingStaff = staff.filter(s => s.type === 'Non-Teaching').length;
+    const teachingStaff = staff.filter(s => s && s.type === 'Teaching').length;
+    const nonTeachingStaff = staff.filter(s => s && s.type === 'Non-Teaching').length;
 
     // Generate Gallery Grid HTML
     const generateGalleryGrid = () => {
@@ -271,38 +344,77 @@ function renderAdminStudents() {
     window.currentAdminView = 'students';
     const students = DB.getStudents();
     
+    const uniqueStudents = [];
+    const seen = new Set();
+    students.forEach(s => {
+        const key = (s.rollNo || '') + '_' + (s.year || '');
+        if (!seen.has(key)) {
+            seen.add(key);
+            uniqueStudents.push(s);
+        }
+    });
+
     // Default legacy students to 1st year if missing
-    const firstYearStudents = students.filter(s => !s.year || s.year === '+2 1st year');
-    const secondYearStudents = students.filter(s => s.year === '+2 2nd year');
+    const firstYearStudents = uniqueStudents.filter(s => !s.year || s.year === '+2 1st year');
+    const secondYearStudents = uniqueStudents.filter(s => s.year === '+2 2nd year');
 
     const generateTableRows = (list) => {
         if(list.length === 0) return `<tr><td colspan="4" class="px-6 py-8 text-center text-gray-500">No students found in this batch.</td></tr>`;
-        return list.map(s => `
+        return list.map(s => {
+            let pendingItems = [];
+            if (!s.email) pendingItems.push('Email');
+            if (!s.councilRollNo) pendingItems.push('Council Roll No');
+            
+            let missingOptCount = 0;
+            if (!s.optionalSubject1) missingOptCount++;
+            if (!s.optionalSubject2) missingOptCount++;
+            
+            if (missingOptCount > 0) {
+                pendingItems.push(`${missingOptCount} optional paper(s) left`);
+            }
+            
+            const isComplete = pendingItems.length === 0;
+            const statusText = isComplete ? 'Complete' : 'Pending: ' + pendingItems.join(', ');
+            const statusClass = isComplete ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700';
+
+            return `
             <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
                 <td class="px-6 py-4">
                     <a href="#" onclick="openEditStudentModal('${s._id || s.rollNo}', '${s.year || ''}')" class="text-primary hover:underline font-bold" title="Click to edit profile">${s.rollNo}</a>
                 </td>
                 <td class="px-6 py-4 font-medium text-gray-900 dark:text-white">${s.name}</td>
                 <td class="px-6 py-4">
-                    <span class="px-2 py-1 rounded text-xs ${s.profileComplete ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}">
-                        ${s.profileComplete ? 'Complete' : 'Pending'}
+                    <span class="px-2 py-1 rounded text-xs ${statusClass}" title="${statusText}">
+                        ${statusText}
                     </span>
                 </td>
                 <td class="px-6 py-4">
+                    <button onclick="toggleStudentLock('${s._id || s.rollNo}', '${s.year || ''}')" class="${s.profileLocked ? 'text-red-500 hover:text-red-700' : 'text-green-500 hover:text-green-700'} mr-3" title="${s.profileLocked ? 'Unlock Profile' : 'Lock Profile'}"><i class="fas ${s.profileLocked ? 'fa-lock' : 'fa-lock-open'}"></i></button>
                     <button onclick="resetPassword('${s._id || s.rollNo}', '${s.year || ''}')" class="text-blue-500 hover:text-blue-700 mr-3" title="Reset Password"><i class="fas fa-key"></i></button>
                     <button onclick="deleteStudent('${s._id || s.rollNo}', '${s.year || ''}')" class="text-red-500 hover:text-red-700" title="Delete"><i class="fas fa-trash"></i></button>
                 </td>
             </tr>
-        `).join('');
+        `}).join('');
     };
 
     return `
     <div>
         <div class="flex justify-between items-center mb-6 flex-wrap gap-4">
             <h2 class="text-2xl font-bold text-gray-800 dark:text-white">Student Management</h2>
-            <button onclick="document.getElementById('addStudentModal').classList.remove('hidden')" class="px-4 py-2 bg-primary text-white rounded-lg shadow hover:bg-blue-800 transition">
-                <i class="fas fa-plus mr-2"></i>Add Student
-            </button>
+            <div class="flex space-x-3">
+                <button onclick="toggleAllStudentsLock(true)" class="px-4 py-2 bg-red-500 text-white rounded-lg shadow hover:bg-red-600 transition text-sm">
+                    <i class="fas fa-lock mr-2"></i>Lock All
+                </button>
+                <button onclick="toggleAllStudentsLock(false)" class="px-4 py-2 bg-green-500 text-white rounded-lg shadow hover:bg-green-600 transition text-sm">
+                    <i class="fas fa-lock-open mr-2"></i>Unlock All
+                </button>
+                <button onclick="assignAllCompulsorySubjects()" class="px-4 py-2 bg-blue-500 text-white rounded-lg shadow hover:bg-blue-600 transition text-sm">
+                    <i class="fas fa-check-double mr-2"></i>Assign Compulsory Subjects
+                </button>
+                <button onclick="document.getElementById('addStudentModal').classList.remove('hidden')" class="px-4 py-2 bg-primary text-white rounded-lg shadow hover:bg-blue-800 transition text-sm">
+                    <i class="fas fa-plus mr-2"></i>Add Student
+                </button>
+            </div>
         </div>
 
         <div class="mb-8">
@@ -367,6 +479,14 @@ function renderAdminStudents() {
                             <label class="block text-sm font-medium mb-1">College Roll Number</label>
                             <input type="text" id="newStudentRoll" required class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white">
                         </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Mobile Number</label>
+                            <input type="text" id="newStudentMobile" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Optional">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Email Address</label>
+                            <input type="email" id="newStudentEmail" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Optional">
+                        </div>
                     </div>
                     <div class="mt-6 flex justify-end space-x-3">
                         <button type="button" onclick="document.getElementById('addStudentModal').classList.add('hidden')" class="px-4 py-2 text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700 rounded-lg">Cancel</button>
@@ -384,6 +504,8 @@ function handleAddStudent(e) {
     const year = document.getElementById('newStudentYear').value;
     const name = document.getElementById('newStudentName').value.trim();
     const rollNo = document.getElementById('newStudentRoll').value.trim();
+    const mobileNo = (document.getElementById('newStudentMobile') ? document.getElementById('newStudentMobile').value.trim() : '');
+    const email = (document.getElementById('newStudentEmail') ? document.getElementById('newStudentEmail').value.trim() : '');
     const password = generateRandomPassword();
     const internalId = 'stu_' + Date.now() + Math.random().toString(36).substr(2, 5);
 
@@ -391,17 +513,50 @@ function handleAddStudent(e) {
     // They can share the same Roll No (login ID), but their passwords will differentiate them,
     // and internalId will uniquely map their session to the correct student profile.
 
-    DB.addUser({ _id: internalId, id: rollNo, password, role: 'student', name, year });
+    DB.addUser({ _id: internalId, id: rollNo, password, role: 'student', name, year, email });
     DB.addStudent({
-        _id: internalId, id: rollNo, rollNo, name, year, gender: "", address: "", fatherName: "", motherName: "", 
+        _id: internalId, id: rollNo, rollNo, name, year, gender: "", address: "", fatherName: "", motherName: "", mobileNo: mobileNo, email: email,
         regNo: "", councilRollNo: "", attendance: 0, profileComplete: false
     });
 
+    // Clear stale data for this rollNo in this year (from previous batches)
+    let exams = DB.getExams();
+    exams.forEach(e => {
+        if (e.targetYear === year && e.results && e.results[rollNo]) {
+            delete e.results[rollNo];
+        }
+    });
+    DB.set('exams', exams);
+
+    let classTests = DB.getClassTests();
+    classTests.forEach(t => {
+        if (t.targetYear === year && t.results && t.results[rollNo]) {
+            delete t.results[rollNo];
+        }
+    });
+    DB.set('classTests', classTests);
+
+    let attendance = DB.getAttendance();
+    attendance.forEach(a => {
+        if (a.targetYear === year && a.records && a.records[rollNo]) {
+            delete a.records[rollNo];
+        }
+    });
+    DB.set('attendance', attendance);
+
+    // Auto-generate library card immediately for the new student
+    // if (window.cleanUpLibraryCards) window.cleanUpLibraryCards();
+
     document.getElementById('addStudentModal').classList.add('hidden');
     
+    // Refresh Student UI immediately
+    navigate('admin_students');
+    
+    // Show credentials modal
     document.getElementById('credId').innerText = rollNo;
     document.getElementById('credPass').innerText = password;
-    document.getElementById('credModal').classList.remove('hidden');
+    const credModal = document.getElementById('credModal');
+    if (credModal) credModal.classList.remove('hidden');
 }
 
 window.openEditStudentModal = function(id, year = '') {
@@ -419,9 +574,19 @@ window.openEditStudentModal = function(id, year = '') {
     document.getElementById('editStudentCouncilRoll').value = student.councilRollNo || '';
     document.getElementById('editStudentReg').value = student.regNo || '';
     document.getElementById('editStudentGender').value = student.gender || '';
+    document.getElementById('editStudentOptional1').value = student.optionalSubject1 || '';
+    document.getElementById('editStudentOptional2').value = student.optionalSubject2 || '';
     document.getElementById('editStudentAddress').value = student.address || '';
     document.getElementById('editStudentFather').value = student.fatherName || '';
     document.getElementById('editStudentMother').value = student.motherName || '';
+    document.getElementById('editStudentMobile').value = student.mobileNo || '';
+    document.getElementById('editStudentEmail').value = student.email || '';
+    
+    // Set compulsory subjects
+    const compulsoryArr = student.compulsorySubjects || [];
+    document.querySelectorAll('.edit-compulsory-checkbox').forEach(cb => {
+        cb.checked = compulsoryArr.includes(cb.value);
+    });
 
     document.getElementById('editStudentModal').classList.remove('hidden');
 };
@@ -435,9 +600,23 @@ window.handleEditStudent = function(e) {
     const councilRollNo = document.getElementById('editStudentCouncilRoll').value.trim();
     const regNo = document.getElementById('editStudentReg').value.trim();
     const gender = document.getElementById('editStudentGender').value;
+    const optionalSubject1 = document.getElementById('editStudentOptional1').value;
+    const optionalSubject2 = document.getElementById('editStudentOptional2').value;
     const address = document.getElementById('editStudentAddress').value.trim();
     const fatherName = document.getElementById('editStudentFather').value.trim();
     const motherName = document.getElementById('editStudentMother').value.trim();
+    const mobileNo = document.getElementById('editStudentMobile').value.trim();
+    const email = document.getElementById('editStudentEmail').value.trim();
+
+    if (optionalSubject1 && optionalSubject2 && optionalSubject1 === optionalSubject2) {
+        showToast("Optional 1 and Optional 2 papers must be different.", "error");
+        return;
+    }
+
+    if (!name || !rollNo) {
+        showToast('Name and Roll Number are required', 'error');
+        return;
+    }
 
     let students = DB.getStudents();
     let student = students.find(s => {
@@ -446,12 +625,13 @@ window.handleEditStudent = function(e) {
     });
     
     if(student) {
-        if(student.rollNo !== rollNo) {
+        if(student.rollNo !== rollNo || student.email !== email || student.name !== name) {
             let users = DB.get('users') || [];
-            let user = users.find(u => u._id === student._id || (u.id === student.rollNo && u.role === 'student'));
+            let user = users.find(u => u._id === student._id || (u.id === student.rollNo && u.role === 'student' && (u.year || '') === (student.year || '')));
             if(user) {
                 user.id = rollNo;
                 user.name = name;
+                user.email = email;
                 DB.set('users', users);
             }
         }
@@ -461,9 +641,21 @@ window.handleEditStudent = function(e) {
         student.councilRollNo = councilRollNo;
         student.regNo = regNo;
         student.gender = gender;
+        student.optionalSubject1 = optionalSubject1;
+        student.optionalSubject2 = optionalSubject2;
         student.address = address;
         student.fatherName = fatherName;
         student.motherName = motherName;
+        student.mobileNo = mobileNo;
+        student.email = email;
+        
+        // Get compulsory subjects
+        const compulsorySubjects = [];
+        document.querySelectorAll('.edit-compulsory-checkbox:checked').forEach(cb => {
+            compulsorySubjects.push(cb.value);
+        });
+        student.compulsorySubjects = compulsorySubjects;
+        
         student.profileComplete = true;
         
         DB.updateStudent(student._id || student.rollNo, student, student.year);
@@ -477,6 +669,28 @@ window.handleEditStudent = function(e) {
         }
         navigate(target);
     }
+}
+
+window.assignAllCompulsorySubjects = function() {
+    if (!confirm('Are you sure you want to assign the 4 Compulsory Subjects (MIL ODIA, ENGLISH, POLITICAL SCIENCE, HISTORY) to ALL students?')) return;
+    
+    const students = DB.getStudents();
+    const defaultCompulsory = ["MIL ODIA", "ENGLISH", "POLITICAL SCIENCE", "HISTORY"];
+    let updatedCount = 0;
+    
+    students.forEach(student => {
+        student.compulsorySubjects = defaultCompulsory;
+        DB.updateStudent(student._id || student.rollNo, student, student.year);
+        updatedCount++;
+    });
+    
+    showToast(`Successfully assigned compulsory subjects to ${updatedCount} students!`);
+    
+    let target = window.currentAdminView || 'admin_students';
+    if (target !== 'admin' && !target.startsWith('admin_')) {
+        target = 'admin_' + target;
+    }
+    navigate(target);
 }
 
 function closeCredModalAndReload() {
@@ -587,7 +801,35 @@ function resetPassword(id, year) {
     }
 }
 
+window.toggleStudentLock = function(id, year) {
+    let students = DB.getStudents();
+    let student = students.find(s => {
+        if (s._id) return String(s._id) === String(id);
+        return String(s.rollNo) === String(id) && (s.year || '') === year;
+    });
+    
+    if(student) {
+        student.profileLocked = !student.profileLocked;
+        DB.set('students', students);
+        showToast(student.profileLocked ? 'Profile Locked' : 'Profile Unlocked', student.profileLocked ? 'error' : 'success');
+        navigate('admin_students');
+    }
+};
+
+window.toggleAllStudentsLock = function(lock) {
+    if(confirm(lock ? 'Are you sure you want to lock ALL student profiles?' : 'Are you sure you want to unlock ALL student profiles?')) {
+        let students = DB.getStudents();
+        students.forEach(s => {
+            s.profileLocked = lock;
+        });
+        DB.set('students', students);
+        showToast(lock ? 'All Student Profiles Locked' : 'All Student Profiles Unlocked', lock ? 'error' : 'success');
+        navigate('admin_students');
+    }
+};
+
 window.deleteStudent = function(id, year) {
+    try {
     if(confirm(`Are you sure you want to completely delete the student account? This action cannot be undone.`)) {
         let allUsers = DB.getUsers();
         let allStudents = DB.getStudents();
@@ -595,31 +837,77 @@ window.deleteStudent = function(id, year) {
         const targetId = String(id);
         
         const studentToDelete = allStudents.find(s => {
-            if (s._id) return String(s._id) === targetId;
-            return String(s.rollNo) === targetId && (s.year || '') === (year || '');
+            const matchId = s._id ? String(s._id) === targetId : false;
+            const matchRollNo = String(s.rollNo) === targetId && (s.year || '') === (year || '');
+            return matchId || matchRollNo;
         });
 
-        if (!studentToDelete) return;
+        if (!studentToDelete) {
+            alert('Error: Student not found in local database!');
+            return;
+        }
 
         allStudents = allStudents.filter(s => s !== studentToDelete);
         
         allUsers = allUsers.filter(u => {
-            if (studentToDelete._id) {
-                return String(u._id) !== String(studentToDelete._id);
-            }
-            // For legacy students without _id, delete the matching rollNo and year
+            // Delete the matching rollNo and year
             return !(String(u.id) === String(studentToDelete.rollNo) && (u.year || '') === (studentToDelete.year || ''));
         });
         
         DB.set('users', allUsers);
         DB.set('students', allStudents);
         
-        showToast('Student deleted successfully');
+        // Wipe library card
+        let libraryCards = DB.getLibraryCards();
+        if (libraryCards) {
+            libraryCards = libraryCards.filter(c => !(String(c.rollNo) === String(studentToDelete.rollNo) && c.year === studentToDelete.year));
+            DB.set('libraryCards', libraryCards);
+        }
+
+        // Wipe exam results
+        let exams = DB.getExams();
+        if (exams) {
+            exams.forEach(e => {
+                if (e.targetYear === studentToDelete.year && e.results && e.results[studentToDelete.rollNo]) {
+                    delete e.results[studentToDelete.rollNo];
+                }
+            });
+            DB.set('exams', exams);
+        }
+
+        // Wipe class tests
+        let classTests = DB.getClassTests();
+        if (classTests) {
+            classTests.forEach(t => {
+                if (t.targetYear === studentToDelete.year && t.results && t.results[studentToDelete.rollNo]) {
+                    delete t.results[studentToDelete.rollNo];
+                }
+            });
+            DB.set('classTests', classTests);
+        }
+
+        // Wipe attendance
+        let attendance = DB.getAttendance();
+        if (attendance) {
+            attendance.forEach(a => {
+                if (a.targetYear === studentToDelete.year && a.records && a.records[studentToDelete.rollNo]) {
+                    delete a.records[studentToDelete.rollNo];
+                }
+            });
+            DB.set('attendance', attendance);
+        }
+        
+        showToast('Student and all related data deleted successfully');
         navigate('admin_students'); // Refresh UI
+        }
+    } catch(err) {
+        console.error("Delete Error:", err);
+        alert("Delete failed: " + err.message);
     }
 }
 
 window.promote1stYearStudents = function() {
+    try {
     if(!confirm("⚠️ WARNING: This will PERMANENTLY DELETE all current '+2 2nd year' students (profiles and logins) and promote all '+2 1st year' students to 2nd year. This action cannot be undone! Are you absolutely sure?")) {
         return;
     }
@@ -630,42 +918,110 @@ window.promote1stYearStudents = function() {
     // Find all 2nd year students to delete
     const secondYearStudents = allStudents.filter(s => s.year === '+2 2nd year');
     
-    // Delete them from users
+    // Delete them from users robustly
     allUsers = allUsers.filter(u => {
-        const belongsToSecondYear = secondYearStudents.find(s => {
-            if (s._id) return String(s._id) === String(u._id);
-            return String(s.rollNo) === String(u.id) && (s.year || '') === (u.year || '');
-        });
-        return !belongsToSecondYear;
+        if (u.role !== 'student') return true; // keep staff/admin
+        
+        if (u.year === '+2 2nd year') return false; // definitely delete
+        
+        // If year is missing, check if their ID matches a 2nd year student and NOT a 1st year student
+        const is2ndYear = secondYearStudents.some(s => String(s.rollNo) === String(u.id));
+        const is1stYear = allStudents.some(s => s.year !== '+2 2nd year' && String(s.rollNo) === String(u.id));
+        
+        if (is2ndYear && !is1stYear) return false;
+        
+        return true;
+    });
+
+    // Get books to check clearance
+    const allBooks = DB.getLibraryBooks() || [];
+    const blockedStudents = [];
+
+    // Mark graduating 2nd year students' books as Past / Deleted so they don't get mixed up if roll numbers are reused
+    allBooks.forEach(b => {
+        if (b.studentYear === '+2 2nd year') {
+            b.studentYear = 'Past / Deleted';
+        }
     });
 
     // Remove 2nd years from students array
     allStudents = allStudents.filter(s => s.year !== '+2 2nd year');
     
+    // Filter library cards to remove graduating 2nd years
+    let allLibraryCards = DB.getLibraryCards() || [];
+    allLibraryCards = allLibraryCards.filter(c => c.year !== '+2 2nd year');
+    
     // Promote 1st years
-    allStudents.forEach(s => {
+    let promotedCount = 0;
+    allStudents.forEach((s, index) => {
         if(!s.year || s.year === '+2 1st year') {
+            // Check library clearance
+            const hasUnreturnedBook = allBooks.some(b => String(b.studentRoll) === String(s.rollNo) && String(b.studentYear) === String(s.year) && b.status === 'Issued');
+            
+            if (hasUnreturnedBook) {
+                blockedStudents.push(`${s.name} (Roll: ${s.rollNo})`);
+                return; // Skip promotion for this student
+            }
+
+            // Update their library card to reflect the new year
+            const theirCard = allLibraryCards.find(c => String(c.rollNo) === String(s.rollNo));
+            
+            // Also update any of their library books to reflect the new year
+            allBooks.forEach(b => {
+                if (String(b.studentRoll) === String(s.rollNo) && b.studentYear === '+2 1st year') {
+                    b.studentYear = '+2 2nd year';
+                }
+            });
+            
             s.year = '+2 2nd year';
             s.profileComplete = false;
             
+            if (theirCard) {
+                console.log('Promoting card for RollNo', s.rollNo, 'Old number:', theirCard.cardNumber);
+                theirCard.year = s.year;
+                console.log('Promoted card. New number:', theirCard.cardNumber);
+            } else {
+                console.warn('NO CARD FOUND during promotion for RollNo', s.rollNo);
+            }
+            
             // Promote corresponding user record
             const userRec = allUsers.find(u => {
-                if (s._id) return String(u._id) === String(s._id);
-                return String(u.id) === String(s.rollNo) && (u.year || '') === '+2 1st year';
+                if (u.role !== 'student') return false;
+                if (s._id && u._id) return String(u._id) === String(s._id);
+                return String(u.id) === String(s.rollNo) && (!u.year || u.year === '+2 1st year');
             });
             if (userRec) {
                 userRec.year = '+2 2nd year';
             }
+            promotedCount++;
         }
     });
 
     // Save back to DB
     DB.set('users', allUsers);
     DB.set('students', allStudents);
+    DB.set('libraryCards', allLibraryCards);
     DB.set('attendance', []); // Reset attendance for the new academic year
     
-    showToast("Successfully promoted 1st year students, cleared the old batch, and reset attendance.");
+    DB.set('libraryBooks', allBooks); // Save updated book years
+    // DO NOT CLEAR LIBRARY BOOKS ON PROMOTION!
+    // We must preserve all book history (Returned and Issued).
+    // The library tracker will automatically move 2nd year students' books to "Past / Deleted"
+    // when their profiles are deleted, and will dynamically shift 1st year books to "2nd Year"
+    // based on the student's new promoted year! 
+    
+    DB.set('libraryFines', []); // Clear old library fines for the new academic year
+    
+    if (blockedStudents.length > 0) {
+        alert(`Successfully promoted ${promotedCount} students.\n\nWARNING: ${blockedStudents.length} students were BLOCKED from promotion because they have unreturned library books (No Clearance):\n\n${blockedStudents.join('\n')}`);
+    } else {
+        showToast("Successfully promoted 1st year students, cleared the old batch, and updated library cards.");
+    }
     navigate('admin_students'); // Refresh UI
+    } catch (e) {
+        console.error("Promotion Error:", e);
+        alert("An error occurred during promotion: " + e.message);
+    }
 };
 
 // --- Staff Management ---
@@ -689,6 +1045,7 @@ function renderAdminStaff() {
                         <th class="px-6 py-4 font-semibold">Staff ID</th>
                         <th class="px-6 py-4 font-semibold">Name</th>
                         <th class="px-6 py-4 font-semibold">Mobile</th>
+                        <th class="px-6 py-4 font-semibold">Email</th>
                         <th class="px-6 py-4 font-semibold">Designation</th>
                         <th class="px-6 py-4 font-semibold">Category</th>
                         <th class="px-6 py-4 font-semibold">Actions</th>
@@ -700,6 +1057,7 @@ function renderAdminStaff() {
                             <td class="px-6 py-4">${s.id}</td>
                             <td class="px-6 py-4 font-medium text-gray-900 dark:text-white">${s.name}</td>
                             <td class="px-6 py-4">${s.mobile}</td>
+                            <td class="px-6 py-4 text-gray-500">${s.email || '-'}</td>
                             <td class="px-6 py-4 text-gray-700 dark:text-gray-300">${s.designation || '-'}</td>
                             <td class="px-6 py-4">
                                 <span class="px-2 py-1 rounded text-xs ${s.type === 'Teaching' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'}">
@@ -707,6 +1065,7 @@ function renderAdminStaff() {
                                 </span>
                             </td>
                             <td class="px-6 py-4">
+                                <button onclick="openEditStaffModal('${s.id}')" class="text-green-500 hover:text-green-700 mr-3" title="Edit Profile"><i class="fas fa-edit"></i></button>
                                 <button onclick="resetPassword('${s.id}')" class="text-blue-500 hover:text-blue-700 mr-3" title="Reset Password"><i class="fas fa-key"></i></button>
                                 <button onclick="deleteStaff('${s.id}')" class="text-red-500 hover:text-red-700" title="Delete"><i class="fas fa-trash"></i></button>
                             </td>
@@ -732,8 +1091,25 @@ function renderAdminStaff() {
                             <input type="text" id="newStaffMobile" required class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white">
                         </div>
                         <div>
+                            <label class="block text-sm font-medium mb-1">Email Address</label>
+                            <input type="email" id="newStaffEmail" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Optional">
+                        </div>
+                        <div>
                             <label class="block text-sm font-medium mb-1">Designation / Post</label>
-                            <input type="text" id="newStaffDesignation" placeholder="e.g. Principal, Lecturer in Odia" required class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                            <select id="newStaffDesignation" required class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                                <option value="Principal">Principal</option>
+                                <option value="Office Clerk">Office Clerk</option>
+                                <option value="Physical Education Teacher (PET)">Physical Education Teacher (PET)</option>
+                                <option value="History Lecturer">History Lecturer</option>
+                                <option value="Political Science Lecturer">Political Science Lecturer</option>
+                                <option value="Economics Lecturer">Economics Lecturer</option>
+                                <option value="English Lecturer">English Lecturer</option>
+                                <option value="MIL (Odia) Lecturer">MIL (Odia) Lecturer</option>
+                                <option value="Education Lecturer">Education Lecturer</option>
+                                <option value="Guest Faculty">Guest Faculty</option>
+                                <option value="Librarian">Librarian</option>
+                                <option value="Peon">Peon</option>
+                            </select>
                         </div>
                         <div>
                             <label class="block text-sm font-medium mb-1">Category</label>
@@ -742,10 +1118,78 @@ function renderAdminStaff() {
                                 <option value="Non-Teaching">Non-Teaching Staff</option>
                             </select>
                         </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Image URL</label>
+                            <input type="url" id="newStaffImageUrl" placeholder="Optional" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Leadership & Vision Message</label>
+                            <textarea id="newStaffMessage" rows="3" placeholder="Optional" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white"></textarea>
+                        </div>
                     </div>
                     <div class="mt-6 flex justify-end space-x-3">
                         <button type="button" onclick="document.getElementById('addStaffModal').classList.add('hidden')" class="px-4 py-2 text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700 rounded-lg">Cancel</button>
                         <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-blue-800">Generate Account</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Edit Staff Modal -->
+        <div id="editStaffModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center animate-fade-in">
+            <div class="bg-white dark:bg-gray-800 rounded-xl p-8 max-w-md w-full shadow-2xl overflow-y-auto max-h-[90vh]">
+                <h3 class="text-xl font-bold mb-4 text-gray-800 dark:text-white">Edit Staff Details</h3>
+                <form id="editStaffForm" onsubmit="handleEditStaff(event)">
+                    <input type="hidden" id="editStaffId">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Staff Name</label>
+                            <input type="text" id="editStaffName" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Mobile Number</label>
+                            <input type="text" id="editStaffMobile" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Email Address</label>
+                            <input type="email" id="editStaffEmail" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Optional">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Designation / Post</label>
+                            <select id="editStaffDesignation" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                                <option value="Principal">Principal</option>
+                                <option value="Office Clerk">Office Clerk</option>
+                                <option value="Physical Education Teacher (PET)">Physical Education Teacher (PET)</option>
+                                <option value="History Lecturer">History Lecturer</option>
+                                <option value="Political Science Lecturer">Political Science Lecturer</option>
+                                <option value="Economics Lecturer">Economics Lecturer</option>
+                                <option value="English Lecturer">English Lecturer</option>
+                                <option value="MIL (Odia) Lecturer">MIL (Odia) Lecturer</option>
+                                <option value="Education Lecturer">Education Lecturer</option>
+                                <option value="Guest Faculty">Guest Faculty</option>
+                                <option value="Librarian">Librarian</option>
+                                <option value="Peon">Peon</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Category</label>
+                            <select id="editStaffType" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                                <option value="Teaching">Teaching Staff</option>
+                                <option value="Non-Teaching">Non-Teaching Staff</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Image URL</label>
+                            <input type="text" id="editStaffImageUrl" placeholder="Optional" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Leadership & Vision Message</label>
+                            <textarea id="editStaffMessage" rows="3" placeholder="Optional" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white"></textarea>
+                        </div>
+                    </div>
+                    <div class="mt-6 flex justify-end space-x-3">
+                        <button type="button" onclick="closeEditStaffModal()" class="px-4 py-2 text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700 rounded-lg">Cancel</button>
+                        <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-blue-800">Save Changes</button>
                     </div>
                 </form>
             </div>
@@ -758,15 +1202,18 @@ function handleAddStaff(e) {
     e.preventDefault();
     const name = document.getElementById('newStaffName').value.trim();
     const mobile = document.getElementById('newStaffMobile').value.trim();
+    const email = document.getElementById('newStaffEmail').value.trim();
     const designation = document.getElementById('newStaffDesignation').value.trim();
     const type = document.getElementById('newStaffType').value;
+    const imageUrl = document.getElementById('newStaffImageUrl').value.trim();
+    const message = document.getElementById('newStaffMessage').value.trim();
     
     // Generate Staff ID (e.g. ANIL_KUMAR)
     const staffId = name.replace(/\s+/g, '_').toUpperCase() + '_' + Math.floor(Math.random() * 1000);
     const password = generateRandomPassword();
 
-    DB.addUser({ id: staffId, password, role: 'staff', name });
-    DB.addStaff({ id: staffId, name, mobile, type, designation });
+    DB.addUser({ id: staffId, password, role: 'staff', name, email, year: '' });
+    DB.addStaff({ id: staffId, name, mobile, email, type, designation, imageUrl, message });
 
     document.getElementById('addStaffModal').classList.add('hidden');
     
@@ -780,9 +1227,23 @@ function handleAddStaff(e) {
     if (credModal) credModal.classList.remove('hidden');
 }
 
-function deleteStaff(id) {
+async function deleteStaff(id) {
     if(confirm('Are you sure you want to delete this staff member?')) {
         let staffList = DB.getStaff();
+        const staff = staffList.find(s => s.id === id);
+        
+        if (staff && staff.imageUrl && staff.imageUrl.includes('/api/image/')) {
+            const parts = staff.imageUrl.split('/');
+            const fileId = parts[parts.length - 1];
+            if (fileId) {
+                try {
+                    await fetch(`/api/image/${fileId}`, { method: 'DELETE' });
+                } catch (err) {
+                    console.error('Failed to delete staff image from server', err);
+                }
+            }
+        }
+        
         staffList = staffList.filter(s => s.id !== id);
         DB.set('staff', staffList);
         
@@ -794,6 +1255,58 @@ function deleteStaff(id) {
         navigate('admin_staff');
     }
 }
+
+window.openEditStaffModal = (id) => {
+    const staffList = DB.getStaff();
+    const staff = staffList.find(s => s.id === id);
+    if (!staff) return;
+    
+    document.getElementById('editStaffId').value = staff.id;
+    document.getElementById('editStaffName').value = staff.name || '';
+    document.getElementById('editStaffMobile').value = staff.mobile || '';
+    document.getElementById('editStaffEmail').value = staff.email || '';
+    document.getElementById('editStaffDesignation').value = staff.designation || '';
+    document.getElementById('editStaffType').value = staff.type || 'Teaching';
+    document.getElementById('editStaffImageUrl').value = staff.imageUrl || '';
+    document.getElementById('editStaffMessage').value = staff.message || '';
+    
+    document.getElementById('editStaffModal').classList.remove('hidden');
+};
+
+window.closeEditStaffModal = () => {
+    document.getElementById('editStaffModal').classList.add('hidden');
+};
+
+window.handleEditStaff = (e) => {
+    e.preventDefault();
+    const id = document.getElementById('editStaffId').value;
+    const name = document.getElementById('editStaffName').value.trim();
+    const mobile = document.getElementById('editStaffMobile').value.trim();
+    const email = document.getElementById('editStaffEmail').value.trim();
+    const designation = document.getElementById('editStaffDesignation').value.trim();
+    const type = document.getElementById('editStaffType').value;
+    const imageUrl = document.getElementById('editStaffImageUrl').value.trim();
+    const message = document.getElementById('editStaffMessage').value.trim();
+    
+    let staffList = DB.getStaff();
+    const staffIndex = staffList.findIndex(s => s.id === id);
+    if (staffIndex !== -1) {
+        staffList[staffIndex] = { ...staffList[staffIndex], name, mobile, email, designation, type, imageUrl, message };
+        DB.set('staff', staffList);
+        
+        let usersList = DB.getUsers();
+        const userIndex = usersList.findIndex(u => u.id === id);
+        if (userIndex !== -1) {
+            usersList[userIndex].name = name;
+            usersList[userIndex].email = email;
+            DB.set('users', usersList);
+        }
+        
+        showToast('Staff profile updated');
+        closeEditStaffModal();
+        navigate('admin_staff');
+    }
+};
 
 // --- Notice Board Management ---
 function renderAdminNotices() {
@@ -814,8 +1327,8 @@ function renderAdminNotices() {
                 <div class="glass-card p-6 relative">
                     <div class="absolute top-4 right-4 flex space-x-2">
                         ${n.pinned ? '<i class="fas fa-thumbtack text-secondary mr-2 text-xl" title="Pinned"></i>' : ''}
-                        <button onclick="printNotice(${n.id})" class="text-blue-500 hover:text-blue-700" title="Print Notice"><i class="fas fa-print"></i></button>
-                        <button onclick="handleDeleteNotice(${n.id})" class="text-red-500 hover:text-red-700" title="Delete"><i class="fas fa-trash"></i></button>
+                        <button onclick="printNotice('${n.id}')" class="text-blue-500 hover:text-blue-700" title="Print Notice"><i class="fas fa-print"></i></button>
+                        <button onclick="handleDeleteNotice('${n.id}')" class="text-red-500 hover:text-red-700" title="Delete"><i class="fas fa-trash"></i></button>
                     </div>
                     <h3 class="font-bold text-lg text-gray-800 dark:text-white mb-2 w-3/4">${n.title}</h3>
                     <p class="text-sm text-gray-500 mb-4">${n.date}</p>
@@ -843,6 +1356,11 @@ function renderAdminNotices() {
                             <input type="checkbox" id="noticePinned" class="mr-2 text-primary">
                             <label class="text-sm font-medium">Pin this notice to top</label>
                         </div>
+                        <div class="mt-4">
+                            <label class="block text-sm font-medium mb-1">Attachment (Optional - Max 1MB)</label>
+                            <input type="file" id="noticeAttachment" accept=".pdf,.doc,.docx" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-primary hover:file:bg-blue-100 dark:file:bg-gray-700 dark:file:text-white">
+                            <p class="text-xs text-red-500 mt-1 hidden" id="noticeAttachmentError">File size exceeds 1MB limit.</p>
+                        </div>
                     </div>
                     <div class="mt-6 flex justify-end space-x-3">
                         <button type="button" onclick="document.getElementById('addNoticeModal').classList.add('hidden')" class="px-4 py-2 text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700 rounded-lg">Cancel</button>
@@ -860,16 +1378,42 @@ function handleAddNotice(e) {
     const title = document.getElementById('noticeTitle').value;
     const content = document.getElementById('noticeContent').value;
     const pinned = document.getElementById('noticePinned').checked;
+    const attachmentInput = document.getElementById('noticeAttachment');
     const date = new Date().toISOString().split('T')[0];
+    const author = currentUser ? currentUser.name : 'Admin';
 
-    DB.addNotice({ title, content, pinned, date, author: currentUser ? currentUser.name : 'Admin' });
-    document.getElementById('addNoticeModal').classList.add('hidden');
-    document.getElementById('noticeTitle').value = '';
-    document.getElementById('noticeContent').value = '';
-    document.getElementById('noticePinned').checked = false;
-    
-    showToast('Notice published successfully!');
-    navigate('admin_notices');
+    const finishSave = (attachmentData = null, attachmentName = null, attachmentType = null) => {
+        DB.addNotice({ title, content, pinned, date, author, attachmentData, attachmentName, attachmentType });
+        document.getElementById('addNoticeModal').classList.add('hidden');
+        document.getElementById('noticeTitle').value = '';
+        document.getElementById('noticeContent').value = '';
+        document.getElementById('noticePinned').checked = false;
+        if(attachmentInput) attachmentInput.value = '';
+        
+        showToast('Notice published successfully!');
+        if(window.currentAdminView === 'notices' || !window.currentAdminView) {
+            renderUI();
+        } else {
+            navigate('admin_notices');
+        }
+    };
+
+    if (attachmentInput && attachmentInput.files && attachmentInput.files[0]) {
+        const file = attachmentInput.files[0];
+        if (file.size > 1048576) {
+            document.getElementById('noticeAttachmentError').classList.remove('hidden');
+            return;
+        }
+        document.getElementById('noticeAttachmentError').classList.add('hidden');
+        
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            finishSave(event.target.result, file.name, file.type);
+        };
+        reader.readAsDataURL(file);
+    } else {
+        finishSave();
+    }
 }
 
 window.printNotice = (id) => {
@@ -888,7 +1432,7 @@ window.printNotice = (id) => {
     printContainer.innerHTML = `
         <div style="padding: 40px; font-family: 'Times New Roman', serif; max-width: 800px; margin: 0 auto; color: #000; line-height: 1.6;">
             <div style="text-align: center; margin-bottom: 20px; border-bottom: 2px solid #000; padding-bottom: 15px;">
-                <h1 style="margin: 0; font-size: 28px; text-transform: uppercase; font-weight: bold;">College Management System</h1>
+                <h1 style="margin: 0; font-size: 28px; text-transform: uppercase; font-weight: bold;">Narayani Science Higher Secondary School</h1>
                 <h2 style="margin: 8px 0 0; font-size: 20px; font-weight: bold; text-decoration: underline;">OFFICIAL NOTICE</h2>
             </div>
             
@@ -912,7 +1456,7 @@ window.printNotice = (id) => {
                 </div>
             </div>
             <div style="margin-top: 30px; font-size: 12px; text-align: center; color: #666;">
-                Printed on: ${currentDate} | Generated by College Management System
+                Printed on: ${currentDate} | Generated by Narayani Science Higher Secondary School
             </div>
         </div>
     `;
@@ -1043,39 +1587,19 @@ function renderAdminAttendance() {
                 <div class="glass-card p-6">
                     <div class="flex justify-between items-center mb-4">
                         <h3 class="font-bold text-lg text-gray-800 dark:text-white">Date: ${att.date} <span class="text-primary text-sm">(${att.targetYear || 'All'})</span></h3>
-                        <button onclick="openAdminEditAtt('${att.date}', '${att.targetYear || ''}')" class="px-3 py-1 bg-blue-100 text-blue-700 hover:bg-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/50 rounded-lg text-sm font-semibold transition flex items-center">
-                            <i class="fas fa-edit mr-2"></i> Edit
-                        </button>
+                        <div class="flex space-x-2">
+                            <button onclick="exportAttendanceExcel('${att.date}', '${att.targetYear || ''}')" class="px-3 py-1 bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/30 dark:text-green-400 dark:hover:bg-green-900/50 rounded-lg text-sm font-semibold transition flex items-center">
+                                <i class="fas fa-file-excel mr-2"></i> Export
+                            </button>
+                            <button onclick="openAdminEditAtt('${att.date}', '${att.targetYear || ''}')" class="px-3 py-1 bg-blue-100 text-blue-700 hover:bg-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/50 rounded-lg text-sm font-semibold transition flex items-center">
+                                <i class="fas fa-edit mr-2"></i> Edit
+                            </button>
+                        </div>
                     </div>
-                    <div class="flex space-x-4 mb-4">
+                    <div class="flex space-x-4">
                         <span class="px-3 py-1 bg-green-100 text-green-700 rounded font-semibold text-sm">Present: ${p}</span>
                         <span class="px-3 py-1 bg-red-100 text-red-700 rounded font-semibold text-sm">Absent: ${a}</span>
                         <span class="px-3 py-1 bg-yellow-100 text-yellow-700 rounded font-semibold text-sm">Late: ${l}</span>
-                    </div>
-                    <div class="max-h-48 overflow-y-auto pr-2 border dark:border-gray-700 rounded">
-                        <div class="overflow-x-auto w-full custom-scrollbar"><table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
-                            <thead class="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200">
-                                <tr>
-                                    <th class="px-4 py-2 font-semibold">Roll No</th>
-                                    <th class="px-4 py-2 font-semibold">Student Name</th>
-                                    <th class="px-4 py-2 font-semibold">Status</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                                ${Object.keys(att.records).map(rollNo => {
-                                    const stu = students.find(s => s.rollNo === rollNo && (!att.targetYear || s.year === att.targetYear));
-                                    const status = att.records[rollNo];
-                                    const statusColor = status === 'Present' ? 'text-green-500' : status === 'Absent' ? 'text-red-500' : 'text-yellow-500';
-                                    return `
-                                    <tr>
-                                        <td class="px-4 py-2">${rollNo}</td>
-                                        <td class="px-4 py-2">${stu ? stu.name : 'Unknown'}</td>
-                                        <td class="px-4 py-2 font-bold ${statusColor}">${status}</td>
-                                    </tr>
-                                    `;
-                                }).join('')}
-                            </tbody>
-                        </table></div>
                     </div>
                 </div>
                 `;
@@ -1115,6 +1639,36 @@ function renderAdminAttendance() {
     </div>
     `;
 }
+
+window.exportAttendanceExcel = (date, targetYear) => {
+    const att = DB.getAttendance().find(a => a.date === date && (a.targetYear || '') === (targetYear || ''));
+    if (!att) return;
+    const students = DB.getStudents();
+    
+    // Add UTF-8 BOM for perfect Excel compatibility
+    let csv = "\uFEFF";
+    csv += "Narayani Science Higher Secondary School\r\n";
+    csv += `Attendance Report - Date: ${date} - Batch: ${targetYear || 'All'}\r\n\r\n`;
+    csv += "Roll No,Student Name,Batch,Status\r\n";
+    
+    Object.keys(att.records).forEach(rollNo => {
+        const stu = students.find(s => s.rollNo === rollNo && (!att.targetYear || s.year === att.targetYear));
+        const status = att.records[rollNo];
+        const name = stu ? stu.name.replace(/"/g, '""') : 'Unknown';
+        const batch = stu ? stu.year : 'Unknown';
+        csv += `"${rollNo}","${name}","${batch}","${status}"\r\n`;
+    });
+    
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", `Attendance_${date}_${targetYear || 'All'}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+};
 
 window.openAdminEditAtt = (date, targetYear) => {
     window.currentEditAttDate = date;
@@ -1216,10 +1770,12 @@ function renderAdminCollegeInfo() {
                         ${info.logoUrl ? `<div class="mb-2 relative inline-block"><img src="${info.logoUrl}" class="h-20 object-contain rounded border border-gray-300 dark:border-gray-600"><button type="button" onclick="handleDeleteSettingImage('logoUrl', '${info.logoUrl}')" class="absolute -top-2 -right-2 bg-red-500 hover:bg-red-700 text-white rounded-full w-6 h-6 flex items-center justify-center shadow-lg" title="Delete Image"><i class="fas fa-times text-xs"></i></button></div>` : ''}
                         <input type="file" id="ci_logo" accept="image/*" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-white hover:file:bg-blue-800">
                     </div>
+
                     <div>
-                        <label class="block text-sm font-medium mb-1">Principal Image</label>
-                        ${info.principalImageUrl ? `<div class="mb-2 relative inline-block"><img src="${info.principalImageUrl}" class="h-20 object-contain rounded border border-gray-300 dark:border-gray-600"><button type="button" onclick="handleDeleteSettingImage('principalImageUrl', '${info.principalImageUrl}')" class="absolute -top-2 -right-2 bg-red-500 hover:bg-red-700 text-white rounded-full w-6 h-6 flex items-center justify-center shadow-lg" title="Delete Image"><i class="fas fa-times text-xs"></i></button></div>` : ''}
-                        <input type="file" id="ci_principal_img" accept="image/*" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-white hover:file:bg-blue-800">
+                        <label class="block text-sm font-medium mb-1">Principal's Signature (For Mark Sheets)</label>
+                        ${info.signatureImageUrl ? `<div class="mb-2 relative inline-block"><img src="${info.signatureImageUrl}" class="h-12 object-contain rounded border border-gray-300 dark:border-gray-600 bg-white"><button type="button" onclick="handleDeleteSettingImage('signatureImageUrl', '${info.signatureImageUrl}')" class="absolute -top-2 -right-2 bg-red-500 hover:bg-red-700 text-white rounded-full w-6 h-6 flex items-center justify-center shadow-lg" title="Delete Signature"><i class="fas fa-times text-xs"></i></button></div>` : ''}
+                        <input type="file" id="ci_signature_img" accept="image/*" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-white hover:file:bg-blue-800">
+                        <p class="text-xs text-gray-500 mt-1">Upload a transparent PNG signature for student result sheets.</p>
                     </div>
                     <div>
                         <label class="block text-sm font-medium mb-1">Timetable Image (For Students)</label>
@@ -1227,13 +1783,14 @@ function renderAdminCollegeInfo() {
                         <input type="file" id="ci_timetable_img" accept="image/*" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-white hover:file:bg-blue-800">
                         <p class="text-xs text-gray-500 mt-1">Upload a new image to replace the current timetable.</p>
                     </div>
-                    <div class="md:col-span-2">
-                        <label class="block text-sm font-medium mb-1">Leadership & Vision</label>
-                        <textarea id="ci_about" rows="3" required class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white">${info.aboutUs || ''}</textarea>
-                    </div>
+
                     <div class="md:col-span-2">
                         <label class="block text-sm font-medium mb-1">Address</label>
                         <textarea id="ci_address" rows="2" required class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white">${info.address}</textarea>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium mb-1">Contact Admin Message (Optional)</label>
+                        <textarea id="ci_contact_admin" rows="2" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Custom message when clicking Contact Admin. Leave blank to show default address/phone.">${info.contactAdminMessage || ''}</textarea>
                     </div>
                 </div>
 
@@ -1279,26 +1836,21 @@ function renderAdminCollegeInfo() {
 
                 <div class="mt-8 border-t dark:border-gray-700 pt-6">
                     <div class="flex justify-between items-center mb-4">
-                        <h4 class="font-bold text-gray-800 dark:text-white">Additional Leadership Profiles</h4>
-                        <button type="button" onclick="addLeadershipRow()" class="px-3 py-1 bg-green-100 text-green-700 hover:bg-green-200 rounded text-sm font-semibold transition">
-                            <i class="fas fa-plus mr-1"></i> Add Profile
-                        </button>
+                        <h4 class="font-bold text-gray-800 dark:text-white">Staff Leadership Details</h4>
                     </div>
-                    <p class="text-xs text-gray-500 mb-4">Add other key staff (e.g., Vice Principal, Chairman) to display in the Home page carousel alongside the Principal.</p>
+                    <p class="text-xs text-gray-500 mb-4">Attach an image and a "Leadership & Vision" message for any of your registered staff members. This will instantly appear on the Home page.</p>
                     
                     <div id="leadershipContainer">
-                        ${(info.leadershipProfiles || []).map((p, index) => `
-                            <div class="leadership-row border dark:border-gray-700 p-4 rounded-lg mb-4 bg-gray-50 dark:bg-gray-900/30">
+                        ${DB.getStaff().map((p, index) => `
+                            <div class="leadership-row border dark:border-gray-700 p-4 rounded-lg mb-4 bg-gray-50 dark:bg-gray-900/30" data-staff-id="${p.id}">
                                 <div class="flex justify-between items-center mb-3">
-                                    <h5 class="font-bold text-gray-700 dark:text-gray-300">Profile: ${p.name}</h5>
-                                    <button type="button" onclick="this.parentElement.parentElement.remove()" class="text-red-500 hover:text-red-700"><i class="fas fa-trash"></i></button>
+                                    <h5 class="font-bold text-gray-700 dark:text-gray-300">${p.name} <span class="text-xs text-primary font-medium ml-2">(${p.designation || p.type})</span></h5>
                                 </div>
-                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div><label class="block text-xs font-medium mb-1">Name</label><input type="text" class="lp-name w-full px-3 py-2 rounded border dark:bg-gray-700 dark:border-gray-600 dark:text-white" value="${p.name}" required></div>
-                                    <div><label class="block text-xs font-medium mb-1">Designation</label><input type="text" class="lp-designation w-full px-3 py-2 rounded border dark:bg-gray-700 dark:border-gray-600 dark:text-white" value="${p.designation}" required></div>
-                                    <div class="md:col-span-2"><label class="block text-xs font-medium mb-1">Message</label><textarea class="lp-message w-full px-3 py-2 rounded border dark:bg-gray-700 dark:border-gray-600 dark:text-white" rows="2" required>${p.message}</textarea></div>
-                                    <div class="md:col-span-2">
+                                <div class="grid grid-cols-1 gap-4">
+                                    <div><label class="block text-xs font-medium mb-1">Message</label><textarea class="lp-message w-full px-3 py-2 rounded border dark:bg-gray-700 dark:border-gray-600 dark:text-white" rows="2" placeholder="Optional vision message...">${p.message || ''}</textarea></div>
+                                    <div>
                                         <label class="block text-xs font-medium mb-1">Photo (Leave empty to keep current)</label>
+                                        ${p.imageUrl ? `<div class="mb-2 relative inline-block"><img src="${p.imageUrl}" class="h-16 w-16 object-cover rounded border border-gray-300 dark:border-gray-600 shadow-sm"><button type="button" onclick="handleDeleteStaffImage('${p.id}', '${p.imageUrl}')" class="absolute -top-2 -right-2 bg-red-500 hover:bg-red-700 text-white rounded-full w-6 h-6 flex items-center justify-center shadow-lg" title="Delete Photo"><i class="fas fa-times text-xs"></i></button></div>` : ''}
                                         <input type="file" accept="image/*" class="lp-image w-full px-3 py-2 rounded border dark:bg-gray-700 dark:border-gray-600 dark:text-white">
                                         <input type="hidden" class="lp-existing-img" value="${p.imageUrl || ''}">
                                     </div>
@@ -1314,33 +1866,82 @@ function renderAdminCollegeInfo() {
                     </button>
                 </div>
             </form>
+            
+            <!-- Database Backup and Restore -->
+            <div class="mt-8 pt-8 border-t border-gray-200 dark:border-gray-700">
+                <h3 class="text-xl font-bold text-gray-800 dark:text-white mb-4"><i class="fas fa-database text-primary mr-2"></i>Database Management</h3>
+                <p class="text-sm text-gray-500 mb-6">Backup your complete college database or restore it when moving between Local File mode and Live Server mode.</p>
+                
+                <div class="flex flex-col md:flex-row gap-4">
+                    <button onclick="window.exportDatabaseBackup()" class="flex-1 bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-bold shadow-md transition flex items-center justify-center">
+                        <i class="fas fa-download mr-2"></i> Download Backup (JSON)
+                    </button>
+                    <label class="flex-1 cursor-pointer bg-amber-600 hover:bg-amber-700 text-white px-6 py-3 rounded-lg font-bold shadow-md transition flex items-center justify-center">
+                        <i class="fas fa-upload mr-2"></i> Restore Backup
+                        <input type="file" id="db_restore_file" accept=".json" class="hidden" onchange="window.importDatabaseBackup(event)">
+                    </label>
+                </div>
+            </div>
+            
         </div>
     </div>
     `;
 }
 
-function addLeadershipRow() {
-    const container = document.getElementById('leadershipContainer');
-    const row = document.createElement('div');
-    row.className = "leadership-row border dark:border-gray-700 p-4 rounded-lg mb-4 bg-gray-50 dark:bg-gray-900/30 animate-fade-in";
-    row.innerHTML = `
-        <div class="flex justify-between items-center mb-3">
-            <h5 class="font-bold text-gray-700 dark:text-gray-300">New Profile</h5>
-            <button type="button" onclick="this.parentElement.parentElement.remove()" class="text-red-500 hover:text-red-700"><i class="fas fa-trash"></i></button>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div><label class="block text-xs font-medium mb-1">Name</label><input type="text" class="lp-name w-full px-3 py-2 rounded border dark:bg-gray-700 dark:border-gray-600 dark:text-white" required></div>
-            <div><label class="block text-xs font-medium mb-1">Designation</label><input type="text" class="lp-designation w-full px-3 py-2 rounded border dark:bg-gray-700 dark:border-gray-600 dark:text-white" required></div>
-            <div class="md:col-span-2"><label class="block text-xs font-medium mb-1">Message</label><textarea class="lp-message w-full px-3 py-2 rounded border dark:bg-gray-700 dark:border-gray-600 dark:text-white" rows="2" required></textarea></div>
-            <div class="md:col-span-2">
-                <label class="block text-xs font-medium mb-1">Photo</label>
-                <input type="file" accept="image/*" class="lp-image w-full px-3 py-2 rounded border dark:bg-gray-700 dark:border-gray-600 dark:text-white" required>
-                <input type="hidden" class="lp-existing-img" value="">
-            </div>
-        </div>
-    `;
-    container.appendChild(row);
-}
+window.exportDatabaseBackup = () => {
+    const db = {};
+    for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        db[key] = localStorage.getItem(key);
+    }
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db));
+    const downloadAnchorNode = document.createElement('a');
+    downloadAnchorNode.setAttribute("href", dataStr);
+    downloadAnchorNode.setAttribute("download", "college_database_backup.json");
+    document.body.appendChild(downloadAnchorNode);
+    downloadAnchorNode.click();
+    downloadAnchorNode.remove();
+    showToast('Backup downloaded successfully!');
+};
+
+window.importDatabaseBackup = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    if(!confirm("WARNING: This will completely replace your current database with the backup file. Are you sure you want to proceed?")) {
+        e.target.value = '';
+        return;
+    }
+    
+    const reader = new FileReader();
+    reader.onload = function(event) {
+        try {
+            const db = JSON.parse(event.target.result);
+            localStorage.clear();
+            for (const key in db) {
+                // Keep local storage synced for file:// protocol
+                localStorage.setItem(key, db[key]);
+                
+                // Sync to MongoDB if live server is running
+                if (typeof DB !== 'undefined' && DB.set) {
+                    try {
+                        const parsedData = JSON.parse(db[key]);
+                        DB.set(key, parsedData);
+                    } catch (e) {
+                        // ignore parsing error
+                    }
+                }
+            }
+            showToast('Database restored successfully! Reloading...');
+            setTimeout(() => window.location.reload(), 1500);
+        } catch (error) {
+            console.error(error);
+            showToast('Failed to parse backup file.', 'error');
+        }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+};
 
 window.handleDeleteSettingImage = async (field, url) => {
     if(!confirm('Are you sure you want to delete this image?')) return;
@@ -1363,6 +1964,31 @@ window.handleDeleteSettingImage = async (field, url) => {
     
     showToast('Image deleted successfully');
     renderUI(); // Re-render to show updated settings
+};
+
+window.handleDeleteStaffImage = async (staffId, url) => {
+    if(!confirm('Are you sure you want to delete this photo?')) return;
+    
+    const parts = url.split('/');
+    const fileId = parts[parts.length - 1];
+    
+    if (fileId && url.includes('/api/image/')) {
+        try {
+            await fetch(`/api/image/${fileId}`, { method: 'DELETE' });
+        } catch (err) {
+            console.error('Failed to delete image from server', err);
+        }
+    }
+    
+    let staffList = DB.getStaff();
+    const s = staffList.find(x => x.id === staffId);
+    if(s) {
+        s.imageUrl = '';
+        DB.set('staff', staffList);
+    }
+    
+    showToast('Photo deleted successfully');
+    renderAdminCollege(); // Refresh UI to remove thumbnail
 };
 
 async function handleSaveCollegeInfo(e) {
@@ -1416,9 +2042,9 @@ async function handleSaveCollegeInfo(e) {
         mapsUrl: parsedMapsUrl,
         principal: document.getElementById('ci_principal').value,
         address: document.getElementById('ci_address').value,
-        aboutUs: document.getElementById('ci_about').value,
+        contactAdminMessage: document.getElementById('ci_contact_admin').value,
         logoUrl: currentInfo.logoUrl || null,
-        principalImageUrl: currentInfo.principalImageUrl || null,
+        signatureImageUrl: currentInfo.signatureImageUrl || null,
         timetableImageUrl: currentInfo.timetableImageUrl || null,
         stats: {
             firstYear: document.getElementById('ci_fy').value,
@@ -1445,46 +2071,47 @@ async function handleSaveCollegeInfo(e) {
     showToast('Uploading images, please wait...');
     
     const logoFile = document.getElementById('ci_logo').files[0];
-    const principalImgFile = document.getElementById('ci_principal_img').files[0];
+
+    const signatureImgFile = document.getElementById('ci_signature_img').files[0];
     const timetableImgFile = document.getElementById('ci_timetable_img').files[0];
     
     if (logoFile) {
         const url = await uploadFile(logoFile, currentInfo.logoUrl);
         if (url) info.logoUrl = url;
     }
-    if (principalImgFile) {
-        const url = await uploadFile(principalImgFile, currentInfo.principalImageUrl);
-        if (url) info.principalImageUrl = url;
+    if (signatureImgFile) {
+        const url = await uploadFile(signatureImgFile, info.signatureImageUrl);
+        if (url) info.signatureImageUrl = url;
     }
     if (timetableImgFile) {
         const url = await uploadFile(timetableImgFile, currentInfo.timetableImageUrl);
         if (url) info.timetableImageUrl = url;
     }
     
-    // Parse Leadership Profiles
+    // Parse Staff Leadership Details
     const leadershipRows = Array.from(document.querySelectorAll('.leadership-row'));
-    const leadershipProfiles = [];
+    let staffList = DB.getStaff();
     
     for (let i = 0; i < leadershipRows.length; i++) {
         const row = leadershipRows[i];
+        const staffId = row.getAttribute('data-staff-id');
+        const staffMember = staffList.find(s => s.id === staffId);
+        if(!staffMember) continue;
+
         const existingImg = row.querySelector('.lp-existing-img').value;
-        const profile = {
-            id: 'LP_' + Date.now() + '_' + i,
-            name: row.querySelector('.lp-name').value,
-            designation: row.querySelector('.lp-designation').value,
-            message: row.querySelector('.lp-message').value,
-            imageUrl: existingImg // fallback
-        };
+        const message = row.querySelector('.lp-message').value.trim();
+        let finalImageUrl = existingImg;
         
         const fileInput = row.querySelector('.lp-image');
         if (fileInput.files.length > 0) {
             const url = await uploadFile(fileInput.files[0], existingImg);
-            if (url) profile.imageUrl = url;
+            if (url) finalImageUrl = url;
         }
-        leadershipProfiles.push(profile);
+        
+        staffMember.message = message;
+        staffMember.imageUrl = finalImageUrl;
     }
-
-    info.leadershipProfiles = leadershipProfiles;
+    DB.set('staff', staffList);
 
     DB.updateCollegeInfo(info);
     updateCollegeHeader();
@@ -1542,17 +2169,6 @@ function renderAdminCredentials() {
             <h2 class="text-2xl font-bold text-gray-800 dark:text-white">System Credentials</h2>
         </div>
 
-        <div class="glass-card p-6 mb-8 border-t-4 border-red-500">
-            <h3 class="text-lg font-bold mb-4 text-gray-800 dark:text-white"><i class="fas fa-shield-alt text-red-500 mr-2"></i>Change Admin Password</h3>
-            <form onsubmit="handleAdminPasswordChange(event)" class="flex flex-col sm:flex-row gap-4 items-end max-w-lg">
-                <div class="flex-grow w-full">
-                    <label class="block text-sm font-medium mb-1">New Password</label>
-                    <input type="text" id="adminNewPassword" required class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Enter new password">
-                </div>
-                <button type="submit" class="w-full sm:w-auto px-6 py-2 bg-red-500 hover:bg-red-600 text-white font-bold rounded-lg transition shadow-md whitespace-nowrap">Update Password</button>
-            </form>
-        </div>
-
         ${renderTable('Staff Credentials', staff)}
         ${renderTable('+2 1st Year Student Credentials', firstYear)}
         ${renderTable('+2 2nd Year Student Credentials', secondYear)}
@@ -1569,8 +2185,13 @@ window.handleAdminPasswordChange = (e) => {
         return;
     }
     DB.updateUser('admin', newPass);
-    showToast("Admin password updated successfully!");
+    showToast("Admin password updated successfully! Please log in again.", "success");
     document.getElementById('adminNewPassword').value = '';
+    
+    // Log the user out immediately so their old session ends
+    setTimeout(() => {
+        if (window.logout) window.logout();
+    }, 1500);
 };
 
 window.deleteSystemCredential = function(id, year) {
@@ -1678,7 +2299,18 @@ window.handleAddScholarship = (e) => {
     };
     
     DB.addScholarship(scholarship);
-    showToast('Scholarship added successfully!');
+    
+    // Automatically post to Notice Board
+    const noticeContent = `A new scholarship has been added to the portal.\n\nScholarship Name: ${scholarship.title}\nDeadline: ${scholarship.deadline}\n\nApplication Process:\n${scholarship.process}\n\nMore Info / Apply Here: ${scholarship.siteUrl}`;
+    
+    DB.addNotice({
+        title: `🏆 New Scholarship: ${scholarship.title}`,
+        date: new Date().toLocaleDateString('en-GB'),
+        content: noticeContent,
+        pinned: true
+    });
+    
+    showToast('Scholarship and Notice added successfully!');
     document.getElementById('addScholarshipModal').classList.add('hidden');
     navigate('admin_scholarships');
 };

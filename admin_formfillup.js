@@ -47,9 +47,14 @@ function renderAdminFormFillUp() {
                     <input type="number" id="ffu_total_fee" required min="1" class="w-full md:w-1/2 px-4 py-3 text-lg font-bold rounded-lg border-2 border-primary dark:bg-gray-700 dark:border-primary dark:text-white" placeholder="e.g. 1500">
                 </div>
 
-                <button type="submit" class="px-8 py-3 bg-green-600 text-white font-bold rounded-lg shadow-lg hover:bg-green-700 transition w-full md:w-auto">
-                    <i class="fas fa-check-circle mr-2"></i> Complete Form Fill Up
-                </button>
+                <div class="flex flex-col md:flex-row items-center gap-4">
+                    <button type="submit" id="ffu_submit_btn" class="px-8 py-3 bg-green-600 text-white font-bold rounded-lg shadow-lg hover:bg-green-700 transition w-full md:w-auto">
+                        <i class="fas fa-check-circle mr-2"></i> Complete Form Fill Up
+                    </button>
+                    <div id="ffu_already_msg" class="hidden text-red-600 font-bold bg-red-50 px-4 py-2 rounded-lg border border-red-200 w-full md:w-auto text-center">
+                        <i class="fas fa-exclamation-triangle mr-1"></i> Already Form Filled Up
+                    </div>
+                </div>
             </form>
         </div>
         
@@ -135,7 +140,16 @@ window.renderAdminFormFillUpList = () => {
 window.revertFormFillUp = (id) => {
     if(confirm('Are you sure you want to revert the Form Fill Up for this student?')) {
         DB.updateStudent(id, { formFillUp: { completed: false } }, '+2 2nd year');
-        showToast('Form Fill Up reverted.', 'info');
+        
+        // Automatically remove the corresponding DCR record
+        const student = DB.getStudents().find(s => (String(s._id) === String(id) || String(s.rollNo) === String(id)) && (s.year || '+2 1st year').trim() === '+2 2nd year');
+        if (student && student.rollNo) {
+            if (typeof DB.removeFormFillUpDcrRecord === 'function') {
+                DB.removeFormFillUpDcrRecord(student.rollNo);
+            }
+        }
+        
+        showToast('Form Fill Up reverted and DCR entry removed.', 'info');
         if (typeof renderAdminFormFillUpList === 'function') {
             renderAdminFormFillUpList();
         }
@@ -164,25 +178,76 @@ window.ffuFetchStudentName = () => {
             document.getElementById('ffu_name').value = student.name;
             document.getElementById('ffu_student_id').value = student._id || student.rollNo;
             
+            const btn = document.getElementById('ffu_submit_btn');
+            const msg = document.getElementById('ffu_already_msg');
+            const lib = document.getElementById('ffu_lib');
+            const sports = document.getElementById('ffu_sports');
+            const fee = document.getElementById('ffu_fee');
+            const totalFee = document.getElementById('ffu_total_fee');
+
             // Auto-check if already filled up
-            if (student.formFillUp) {
-                document.getElementById('ffu_lib').checked = student.formFillUp.libraryClearance || false;
-                document.getElementById('ffu_sports').checked = student.formFillUp.sportsClearance || false;
-                document.getElementById('ffu_fee').checked = student.formFillUp.feeClearance || false;
-                document.getElementById('ffu_total_fee').value = student.formFillUp.totalFee || '';
+            if (student.formFillUp && student.formFillUp.completed) {
+                lib.checked = student.formFillUp.libraryClearance || false;
+                sports.checked = student.formFillUp.sportsClearance || false;
+                fee.checked = student.formFillUp.feeClearance || false;
+                totalFee.value = student.formFillUp.totalFee || '';
+                
+                // Disable inputs and button
+                btn.disabled = true;
+                btn.classList.add('opacity-50', 'cursor-not-allowed');
+                msg.classList.remove('hidden');
+                lib.disabled = true;
+                sports.disabled = true;
+                fee.disabled = true;
+                totalFee.disabled = true;
             } else {
-                document.getElementById('ffu_lib').checked = false;
-                document.getElementById('ffu_sports').checked = false;
-                document.getElementById('ffu_fee').checked = false;
-                document.getElementById('ffu_total_fee').value = '';
+                lib.checked = false;
+                sports.checked = false;
+                fee.checked = false;
+                totalFee.value = '';
+                
+                // Enable inputs and button
+                btn.disabled = false;
+                btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                msg.classList.add('hidden');
+                lib.disabled = false;
+                sports.disabled = false;
+                fee.disabled = false;
+                totalFee.disabled = false;
             }
         } else {
             document.getElementById('ffu_name').value = '';
             document.getElementById('ffu_student_id').value = '';
+            
+            // Reset state
+            const btn = document.getElementById('ffu_submit_btn');
+            const msg = document.getElementById('ffu_already_msg');
+            if(btn) {
+                btn.disabled = false;
+                btn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+            if(msg) msg.classList.add('hidden');
+            document.getElementById('ffu_lib').disabled = false;
+            document.getElementById('ffu_sports').disabled = false;
+            document.getElementById('ffu_fee').disabled = false;
+            document.getElementById('ffu_total_fee').disabled = false;
         }
     } else {
         document.getElementById('ffu_name').value = '';
         document.getElementById('ffu_student_id').value = '';
+        
+        // Reset state
+        const btn = document.getElementById('ffu_submit_btn');
+        const msg = document.getElementById('ffu_already_msg');
+        if(btn) {
+            btn.disabled = false;
+            btn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+        if(msg) msg.classList.add('hidden');
+        document.getElementById('ffu_lib').disabled = false;
+        document.getElementById('ffu_sports').disabled = false;
+        document.getElementById('ffu_fee').disabled = false;
+        document.getElementById('ffu_total_fee').disabled = false;
     }
 };
 
@@ -193,6 +258,12 @@ window.handleFormFillUpSubmit = (e) => {
     
     if (!studentId) {
         showToast('Please select a valid +2 2nd year student first.', 'error');
+        return;
+    }
+    
+    const student = DB.getStudents().find(s => String(s._id) === String(studentId) || String(s.rollNo) === String(studentId));
+    if (student && student.formFillUp && student.formFillUp.completed) {
+        showToast('This student has already completed Form Fill Up.', 'error');
         return;
     }
     
@@ -208,14 +279,14 @@ window.handleFormFillUpSubmit = (e) => {
     DB.updateStudent(studentId, { formFillUp: formFillUpData }, '+2 2nd year');
     
     // Add to DCR Collection History
-    const student = DB.getStudents().find(s => String(s._id) === String(studentId) || String(s.rollNo) === String(studentId));
-    if (student) {
+    const dcrStudent = DB.getStudents().find(s => (String(s._id) === String(studentId) || String(s.rollNo) === String(studentId)) && (s.year || '+2 1st year').trim() === '+2 2nd year');
+    if (dcrStudent) {
         const record = {
             id: 'DCR_' + Date.now(),
             timestamp: new Date().toISOString(),
-            name: student.name,
-            rollNo: student.rollNo,
-            year: student.year || '+2 2nd year',
+            name: dcrStudent.name,
+            rollNo: dcrStudent.rollNo,
+            year: dcrStudent.year || '+2 2nd year',
             totalAmount: totalFee,
             isFormFillUp: true,
             breakdown: {

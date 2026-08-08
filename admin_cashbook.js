@@ -25,10 +25,14 @@ function renderAdminCashbook() {
         }
         return { ...t, runningBalance };
     });
+    
+    // Compute dynamic heads
+    const dynamicHeads = [...new Set([...CASHBOOK_HEADS, ...allTransactions.map(t => t.head).filter(Boolean)])];
 
     // Calculate current month's totals
     const currentMonth = new Date().getMonth();
     const currentYear = new Date().getFullYear();
+    const currentMonthString = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}`;
     
     const monthReceipts = allTransactions
         .filter(t => t.type === 'Receipt' && new Date(t.date).getMonth() === currentMonth && new Date(t.date).getFullYear() === currentYear)
@@ -37,15 +41,64 @@ function renderAdminCashbook() {
     const monthPayments = allTransactions
         .filter(t => t.type === 'Payment' && new Date(t.date).getMonth() === currentMonth && new Date(t.date).getFullYear() === currentYear)
         .reduce((sum, t) => sum + t.amount, 0);
+        
+    const pendingResets = DB.getPendingResets();
+    const isResettingCashbook = pendingResets.cashbook && pendingResets.cashbook > Date.now();
+
+    let resetButtonHTML = '';
+    if (isResettingCashbook) {
+        resetButtonHTML = `
+            <div class="flex items-center space-x-2 bg-red-100 border border-red-300 rounded-lg px-3 py-1">
+                <span class="text-red-700 font-bold text-sm flex items-center">
+                    <i class="fas fa-spinner fa-spin mr-2"></i> Reset in: 
+                    <span id="cashbook_reset_timer" data-target="${pendingResets.cashbook}" class="ml-1 w-12 inline-block">--:--</span>
+                </span>
+                <button onclick="handleCancelResetCashbook()" class="text-xs bg-white text-gray-700 hover:bg-gray-200 px-2 py-1 rounded border shadow-sm font-semibold transition">Cancel</button>
+            </div>
+        `;
+    } else {
+        resetButtonHTML = `
+            <button onclick="handleResetCashbook()" class="px-3 py-2 bg-red-50 text-red-500 hover:bg-red-100 rounded-lg transition font-semibold border border-red-200" title="Reset All Data">
+                <i class="fas fa-trash-alt"></i>
+            </button>
+        `;
+    }
+
+    setTimeout(() => {
+        if (window.currentAdminView === 'cashbook') {
+            if (document.getElementById('cb_filter_month')) filterCashbook();
+            
+            const timerEl = document.getElementById('cashbook_reset_timer');
+            if (timerEl) {
+                if (window.cashbookTimerInterval) clearInterval(window.cashbookTimerInterval);
+                const target = parseInt(timerEl.getAttribute('data-target'));
+                const updateTimer = () => {
+                    if(!document.getElementById('cashbook_reset_timer')) {
+                        clearInterval(window.cashbookTimerInterval);
+                        return;
+                    }
+                    const diff = Math.floor((target - Date.now()) / 1000);
+                    if (diff <= 0) {
+                        timerEl.innerText = "00:00";
+                        clearInterval(window.cashbookTimerInterval);
+                    } else {
+                        const m = Math.floor(diff / 60).toString().padStart(2, '0');
+                        const s = (diff % 60).toString().padStart(2, '0');
+                        timerEl.innerText = `${m}:${s}`;
+                    }
+                };
+                updateTimer();
+                window.cashbookTimerInterval = setInterval(updateTimer, 1000);
+            }
+        }
+    }, 50);
 
     return `
     <div class="animate-fade-in">
         <div class="flex justify-between items-center mb-6">
             <h2 class="text-2xl font-bold text-gray-800 dark:text-white"><i class="fas fa-book-open mr-2 text-primary"></i>Cash Book</h2>
             <div class="flex space-x-2">
-                <button onclick="handleResetCashbook()" class="px-3 py-2 bg-red-50 text-red-500 hover:bg-red-100 rounded-lg transition font-semibold border border-red-200" title="Reset All Data">
-                    <i class="fas fa-trash-alt"></i>
-                </button>
+                ${resetButtonHTML}
                 <button onclick="showCashbookSettingsModal()" class="px-3 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition" title="Settings">
                     <i class="fas fa-cog"></i>
                 </button>
@@ -61,16 +114,16 @@ function renderAdminCashbook() {
         <!-- Metric Cards -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
             <div class="glass-card p-5 border-l-4 border-blue-500">
-                <p class="text-sm text-gray-500 font-semibold mb-1">Current Cash Balance</p>
+                <p class="text-sm text-gray-500 font-semibold mb-1">Current Balance</p>
                 <h3 class="text-3xl font-bold text-blue-600">₹${runningBalance.toLocaleString()}</h3>
             </div>
             <div class="glass-card p-5 border-l-4 border-green-500">
-                <p class="text-sm text-gray-500 font-semibold mb-1">Total Receipts (This Month)</p>
-                <h3 class="text-2xl font-bold text-green-600">₹${monthReceipts.toLocaleString()}</h3>
+                <p class="text-sm text-gray-500 font-semibold mb-1" id="metric_receipts_label">Total Receipts (This Month)</p>
+                <h3 id="metric_monthReceipts" class="text-2xl font-bold text-green-600">₹${monthReceipts.toLocaleString()}</h3>
             </div>
             <div class="glass-card p-5 border-l-4 border-red-500">
-                <p class="text-sm text-gray-500 font-semibold mb-1">Total Payments (This Month)</p>
-                <h3 class="text-2xl font-bold text-red-600">₹${monthPayments.toLocaleString()}</h3>
+                <p class="text-sm text-gray-500 font-semibold mb-1" id="metric_payments_label">Total Payments (This Month)</p>
+                <h3 id="metric_monthPayments" class="text-2xl font-bold text-red-600">₹${monthPayments.toLocaleString()}</h3>
             </div>
         </div>
 
@@ -87,9 +140,9 @@ function renderAdminCashbook() {
                     </select>
                     <select id="cb_filter_head" onchange="filterCashbook()" class="px-3 py-1 rounded border dark:bg-gray-700 dark:border-gray-600 text-sm max-w-[150px]">
                         <option value="All">All Heads</option>
-                        ${CASHBOOK_HEADS.map(h => `<option value="${h}">${h}</option>`).join('')}
+                        ${dynamicHeads.map(h => `<option value="${h}">${h}</option>`).join('')}
                     </select>
-                    <input type="month" id="cb_filter_month" onchange="filterCashbook()" class="px-3 py-1 rounded border dark:bg-gray-700 dark:border-gray-600 text-sm">
+                    <input type="month" id="cb_filter_month" onchange="filterCashbook()" class="px-3 py-1 rounded border dark:bg-gray-700 dark:border-gray-600 text-sm" value="${currentMonthString}">
                 </div>
             </div>
             
@@ -109,13 +162,13 @@ function renderAdminCashbook() {
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                        <tr class="bg-gray-50 dark:bg-gray-800/30 font-medium">
-                            <td class="px-4 py-3" colspan="7">Opening Balance</td>
-                            <td class="px-4 py-3 text-blue-600 bg-blue-50 dark:bg-blue-900/10 font-bold">₹${settings.openingBalance.toLocaleString()}</td>
+                        <tr class="bg-gray-50 dark:bg-gray-800/30 font-medium" id="cb_opening_row">
+                            <td class="px-4 py-3" colspan="7">Opening Balance <span id="cb_opening_label_suffix"></span></td>
+                            <td class="px-4 py-3 text-blue-600 bg-blue-50 dark:bg-blue-900/10 font-bold" id="cb_opening_balance_val" data-base="${settings.openingBalance}">₹${settings.openingBalance.toLocaleString()}</td>
                             <td></td>
                         </tr>
                         ${transactionsWithBalance.length ? transactionsWithBalance.map(t => `
-                            <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50 cb-row" data-type="${t.type}" data-head="${t.head}" data-date="${t.date.substring(0, 7)}">
+                            <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50 cb-row" data-type="${t.type}" data-head="${t.head}" data-date="${t.date.substring(0, 7)}" data-amount="${t.amount}">
                                 <td class="px-4 py-3">${new Date(t.date).toLocaleDateString()}</td>
                                 <td class="px-4 py-3 font-medium">${t.voucherNo}</td>
                                 <td class="px-4 py-3">
@@ -171,10 +224,12 @@ function renderAdminCashbook() {
                         
                         <div>
                             <label class="block text-sm font-medium mb-1">Accounting Head</label>
-                            <select id="cb_add_head" required class="w-full px-3 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                            <select id="cb_add_head" required class="w-full px-3 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white" onchange="document.getElementById('cb_add_custom_head').classList.toggle('hidden', this.value !== 'Other'); if(this.value==='Other') document.getElementById('cb_add_custom_head').focus();">
                                 <option value="">Select Head...</option>
-                                ${CASHBOOK_HEADS.map(h => `<option value="${h}">${h}</option>`).join('')}
+                                ${dynamicHeads.map(h => `<option value="${h}">${h}</option>`).join('')}
+                                <option value="Other">Other (Type Custom)</option>
                             </select>
+                            <input type="text" id="cb_add_custom_head" placeholder="Enter Custom Head" class="w-full px-3 py-2 mt-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white hidden">
                         </div>
                         <div>
                             <label class="block text-sm font-medium mb-1">Amount (₹)</label>
@@ -184,11 +239,6 @@ function renderAdminCashbook() {
                         <div class="md:col-span-2">
                             <label class="block text-sm font-medium mb-1">Description / Particulars</label>
                             <input type="text" id="cb_add_desc" required placeholder="Brief description of the transaction" class="w-full px-3 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                        </div>
-
-                        <div class="md:col-span-2">
-                            <label class="block text-sm font-medium mb-1">Student / Vendor Details (Optional)</label>
-                            <input type="text" id="cb_add_party" placeholder="Name, Roll No, or Vendor Name" class="w-full px-3 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white">
                         </div>
 
                         <div>
@@ -245,11 +295,18 @@ window.showCashbookSettingsModal = () => {
 };
 
 window.handleResetCashbook = () => {
-    if (confirm("Are you sure you want to completely clear the entire Cash Book ledger and reset the Opening Balance to ₹0? This action cannot be undone.")) {
-        DB.resetCashBookTransactions();
-        showToast("Cash Book Reset Successfully!", true);
+    if (confirm("Are you sure you want to completely clear the entire Cash Book ledger? A 30-minute countdown will begin.")) {
+        DB.requestReset('cashbook');
+        showToast("Cash Book Reset Scheduled in 30 minutes.", true);
         navigate('admin_cashbook');
     }
+};
+
+window.handleCancelResetCashbook = () => {
+    DB.cancelReset('cashbook');
+    showToast("Cash Book Reset Cancelled.");
+    if (window.cashbookTimerInterval) clearInterval(window.cashbookTimerInterval);
+    navigate('admin_cashbook');
 };
 
 window.handleSaveCashbookSettings = (e) => {
@@ -284,9 +341,25 @@ window.handleSaveCashbookTransaction = (e) => {
     const errorEl = document.getElementById('cb_add_error');
     errorEl.classList.add('hidden');
 
+    let head = document.getElementById('cb_add_head').value;
+    if (head === 'Other') {
+        head = document.getElementById('cb_add_custom_head').value.trim();
+        if (!head) {
+            errorEl.innerText = "Please enter a valid Custom Accounting Head.";
+            errorEl.classList.remove('hidden');
+            return;
+        }
+    }
+
     const type = document.getElementById('cb_add_type').value;
     const amount = parseFloat(document.getElementById('cb_add_amount').value);
     
+    if (amount <= 0 || isNaN(amount)) {
+        errorEl.innerText = "Amount must be a positive number.";
+        errorEl.classList.remove('hidden');
+        return;
+    }
+
     // Check negative balance
     if (type === 'Payment') {
         const settings = DB.getCashBookSettings();
@@ -300,16 +373,18 @@ window.handleSaveCashbookTransaction = (e) => {
         }
     }
 
-    const prefix = type === 'Receipt' ? 'RCPT' : 'PYMT';
+    const prefix = type === 'Receipt' ? 'CR' : 'CP';
+    const voucherCounter = DB.getCashBookTransactions().filter(t => t.type === type).length + 1;
+    
     const transaction = {
         id: 'CB_' + Date.now(),
-        voucherNo: `${prefix}-${Date.now().toString().slice(-6)}`,
+        voucherNo: `${prefix}-${voucherCounter.toString().padStart(4, '0')}`,
         type: type,
         date: document.getElementById('cb_add_date').value,
-        head: document.getElementById('cb_add_head').value,
+        head: head,
         amount: amount,
         description: document.getElementById('cb_add_desc').value,
-        partyDetails: document.getElementById('cb_add_party').value,
+        partyDetails: '',
         paymentMode: document.getElementById('cb_add_mode').value,
         referenceNo: document.getElementById('cb_add_ref').value,
         enteredBy: 'Admin',
@@ -328,11 +403,24 @@ window.filterCashbook = () => {
     const headF = document.getElementById('cb_filter_head').value;
     const monthF = document.getElementById('cb_filter_month').value; // YYYY-MM
     
+    let totalReceipts = 0;
+    let totalPayments = 0;
+    
+    const baseOpening = parseFloat(document.getElementById('cb_opening_balance_val').getAttribute('data-base')) || 0;
+    let actualOpeningBalance = baseOpening;
+    
     const rows = document.querySelectorAll('.cb-row');
     rows.forEach(row => {
         const tType = row.getAttribute('data-type');
         const tHead = row.getAttribute('data-head');
         const tDate = row.getAttribute('data-date'); // YYYY-MM
+        const tAmount = parseFloat(row.getAttribute('data-amount')) || 0;
+        
+        // Calculate dynamic opening balance for the filtered month
+        if (monthF && tDate < monthF) {
+            if (tType === 'Receipt') actualOpeningBalance += tAmount;
+            if (tType === 'Payment') actualOpeningBalance -= tAmount;
+        }
         
         let show = true;
         if (typeF !== 'All' && tType !== typeF) show = false;
@@ -340,7 +428,36 @@ window.filterCashbook = () => {
         if (monthF && tDate !== monthF) show = false;
         
         row.style.display = show ? '' : 'none';
+        
+        if (show) {
+            if (tType === 'Receipt') totalReceipts += tAmount;
+            if (tType === 'Payment') totalPayments += tAmount;
+        }
     });
+    
+    // Update Opening Balance Row
+    if (monthF) {
+        const monthStr = new Date(monthF + '-01').toLocaleString('default', { month: 'short', year: 'numeric' });
+        document.getElementById('cb_opening_label_suffix').innerText = '(as of ' + monthStr + ')';
+    } else {
+        document.getElementById('cb_opening_label_suffix').innerText = '';
+    }
+    document.getElementById('cb_opening_balance_val').innerText = '₹' + actualOpeningBalance.toLocaleString();
+    
+    // Hide Opening Balance row if type or head filters are applied (since it breaks the sequential logic visually)
+    if (typeF !== 'All' || headF !== 'All') {
+        document.getElementById('cb_opening_row').style.display = 'none';
+    } else {
+        document.getElementById('cb_opening_row').style.display = '';
+    }
+    
+    // Update metric cards
+    const monthStrCards = monthF ? new Date(monthF + '-01').toLocaleString('default', { month: 'short', year: 'numeric' }) : 'This Month';
+    document.getElementById('metric_receipts_label').innerText = 'Total Receipts (' + monthStrCards + ')';
+    document.getElementById('metric_payments_label').innerText = 'Total Payments (' + monthStrCards + ')';
+    
+    document.getElementById('metric_monthReceipts').innerText = '₹' + totalReceipts.toLocaleString();
+    document.getElementById('metric_monthPayments').innerText = '₹' + totalPayments.toLocaleString();
 };
 
 window.exportCashbookToExcel = () => {
@@ -422,7 +539,7 @@ window.printVoucher = (id) => {
         </head>
         <body>
             <div class="header">
-                <div class="title">${college.name || 'College Name'}</div>
+                <div class="title">NARAYANI SCIENCE HIGHER SECONDARY SCHOOL<br><span style="font-size: 16px; font-weight: normal;">ATHAGADA PATNA GANJAM , PIN:- 761105</span></div>
                 <div class="subtitle">Cash Book ${t.type} Voucher</div>
             </div>
             
@@ -440,10 +557,6 @@ window.printVoucher = (id) => {
                 <div class="row">
                     <span class="label">Accounting Head:</span>
                     <span class="value">${t.head}</span>
-                </div>
-                <div class="row">
-                    <span class="label">${t.type === 'Receipt' ? 'Received From:' : 'Paid To:'}</span>
-                    <span class="value">${t.partyDetails || '-'}</span>
                 </div>
                 <div class="row">
                     <span class="label">Particulars:</span>

@@ -1,1 +1,0 @@
-# Narayani-Science-College-Ganjam

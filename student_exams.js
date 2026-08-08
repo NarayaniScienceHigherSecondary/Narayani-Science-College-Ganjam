@@ -73,17 +73,31 @@ function viewExamResult(examId) {
     const realAttendancePct = totalClasses === 0 ? 'N/A' : Math.round((presentClasses / totalClasses) * 100);
 
     const modalHtml = `
+    <style>
+        @media print {
+            body * { visibility: hidden; }
+            #result-print-area, #result-print-area * { visibility: visible; }
+            #result-print-area { position: absolute; left: 0; top: 0; width: 100%; height: auto; }
+            #resultModal { background: white !important; overflow: visible !important; }
+            .bg-white, .dark\\:bg-gray-800 { background-color: white !important; }
+            .text-gray-800, .dark\\:text-gray-200 { color: #1f2937 !important; }
+            @page { size: A4; margin: 20mm; }
+        }
+    </style>
     <div id="resultModal" class="fixed inset-0 bg-black/60 backdrop-blur-md z-[100] overflow-y-auto animate-fade-in p-4">
         <div class="max-w-4xl mx-auto bg-white dark:bg-gray-800 rounded-xl shadow-2xl my-8 relative">
             <button onclick="document.getElementById('resultModal').remove()" class="absolute top-4 right-4 text-gray-500 hover:text-red-500 bg-white dark:bg-gray-800 rounded-full w-8 h-8 flex items-center justify-center shadow z-10">
                 <i class="fas fa-times text-xl"></i>
             </button>
             
-            <div id="result-print-area" class="p-8 md:p-12 text-gray-800 dark:text-gray-200 print-bg">
-                <h1 class="text-2xl md:text-3xl font-black text-center mb-6 tracking-widest text-primary dark:text-blue-400">
-                    ${collegeInfo.name.toUpperCase()} <br>
-                    <span class="text-xl md:text-2xl text-gray-600 dark:text-gray-300">RESULT PUBLISH SHEET</span>
-                </h1>
+            <div id="result-print-area" class="p-8 md:p-12 text-gray-800 dark:text-gray-200 print-bg bg-white dark:bg-gray-800">
+                <div class="flex flex-col items-center justify-center mb-6">
+                    ${collegeInfo.logoUrl ? `<img src="${collegeInfo.logoUrl}" alt="College Logo" class="h-24 mb-4 object-contain">` : ''}
+                    <h1 class="text-2xl md:text-3xl font-black text-center tracking-widest text-primary dark:text-blue-400">
+                        ${collegeInfo.name.toUpperCase()}
+                    </h1>
+                    <span class="text-xl md:text-2xl text-gray-600 dark:text-gray-300 mt-2">RESULT PUBLISH SHEET</span>
+                </div>
                 
                 <hr class="border-t-2 border-primary mb-6">
                 
@@ -95,7 +109,6 @@ function viewExamResult(examId) {
                             <tbody>
                                 <tr><td class="py-1 font-semibold text-gray-500">College Name:</td><td class="font-bold">${collegeInfo.name}</td></tr>
                                 <tr><td class="py-1 font-semibold text-gray-500">College Code:</td><td class="font-bold">${exam.collegeCode}</td></tr>
-                                <tr><td class="py-1 font-semibold text-gray-500">University/Board:</td><td class="font-bold">${exam.board}</td></tr>
                                 <tr><td class="py-1 font-semibold text-gray-500">Academic Session:</td><td class="font-bold">${exam.academicSession}</td></tr>
                                 <tr><td class="py-1 font-semibold text-gray-500">Examination Type:</td><td class="font-bold text-accent">${exam.examType}</td></tr>
                                 <tr><td class="py-1 font-semibold text-gray-500">Result Publish Date:</td><td class="font-bold">${exam.publishDate}</td></tr>
@@ -165,10 +178,12 @@ function viewExamResult(examId) {
                 </div>
                 
                 <div class="mt-12 text-center text-sm text-gray-400 flex justify-between items-end border-t pt-4">
-                    <p>Generated dynamically by College Management System</p>
-                    <div class="text-center">
-                        <div class="w-32 h-12 border-b border-gray-400 mb-2"></div>
-                        <p>Principal's Signature</p>
+                    <p class="text-left w-1/3">Generated dynamically by Narayani Science Higher Secondary School</p>
+                    <div class="text-center w-1/3">
+                        <div class="h-16 flex items-end justify-center mb-2">
+                            ${collegeInfo.signatureImageUrl ? `<img src="${collegeInfo.signatureImageUrl}" alt="Principal Signature" class="max-h-16 object-contain">` : '<div class="w-32 border-b border-gray-400"></div>'}
+                        </div>
+                        <p class="font-semibold text-gray-600 dark:text-gray-300">Principal's Signature</p>
                     </div>
                 </div>
             </div>

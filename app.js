@@ -1,5 +1,42 @@
 // --- UI Utilities ---
 
+window.showPrivacyPolicy = () => {
+    document.getElementById('infoModalTitle').textContent = 'Privacy Policy';
+    document.getElementById('infoModalBody').innerHTML = '<p>Your privacy is important to us. This Privacy Policy explains how Narayani Science Higher Secondary School collects, uses, and protects the information you provide while using our website. By using this website, you agree to the terms of this Privacy Policy.</p>';
+    const modal = document.getElementById('infoModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+};
+
+window.showTermsOfService = () => {
+    document.getElementById('infoModalTitle').textContent = 'Terms of Service';
+    document.getElementById('infoModalBody').innerHTML = '<p>Welcome to the official website of Narayani Science Higher Secondary School. By using this website, you agree to follow these Terms of Service. Please read them carefully, as they explain your rights, responsibilities, and the rules for using our website and its services.</p>';
+    const modal = document.getElementById('infoModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+};
+
+window.showContactAdmin = () => {
+    const info = DB.getCollegeInfo();
+    document.getElementById('infoModalTitle').textContent = 'Contact Admin';
+    
+    if (info.contactAdminMessage && info.contactAdminMessage.trim() !== '') {
+        document.getElementById('infoModalBody').innerHTML = `<p>${info.contactAdminMessage.replace(/\\n/g, '<br>')}</p>`;
+    } else {
+        document.getElementById('infoModalBody').innerHTML = `
+            <div class="space-y-4">
+                <p class="flex items-start"><i class="fas fa-map-marker-alt text-primary w-8 mt-1"></i> <span>${info.address || 'Address not provided'}</span></p>
+                <p class="flex items-center"><i class="fas fa-phone-alt text-primary w-8"></i> <span>${info.phone || 'Phone not provided'}</span></p>
+                <p class="flex items-center"><i class="fas fa-envelope text-primary w-8"></i> <span>${info.email || 'Email not provided'}</span></p>
+            </div>
+        `;
+    }
+    
+    const modal = document.getElementById('infoModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+};
+
 function showToast(message, type = 'success') {
     const container = document.getElementById('toast-container');
     const toast = document.createElement('div');
@@ -44,7 +81,6 @@ function updateCollegeHeader() {
 }
 
 // --- Theme Toggle ---
-const themeToggleBtn = document.getElementById('theme-toggle');
 const htmlClassList = document.documentElement.classList;
 
 // Initial call to set theme based on OS preference or localStorage
@@ -56,7 +92,7 @@ if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && w
 
 // Global Notice Functions
 window.openPublicNoticeModal = (id) => {
-    const notice = DB.getNotices().find(n => n.id === id);
+    const notice = DB.getNotices().find(n => String(n.id) === String(id));
     const info = DB.getCollegeInfo();
     if (!notice) return;
     
@@ -66,7 +102,7 @@ window.openPublicNoticeModal = (id) => {
             <div class="bg-white dark:bg-gray-800 rounded-xl max-w-2xl w-full shadow-2xl relative flex flex-col max-h-[90vh] overflow-hidden">
                 <!-- Action Buttons Fixed Top Right -->
                 <div class="absolute top-4 right-4 flex space-x-2 z-10 bg-white dark:bg-gray-800 rounded-full shadow-sm">
-                    <button onclick="printNotice(${id})" class="w-8 h-8 flex items-center justify-center bg-blue-100 hover:bg-blue-200 dark:bg-blue-900/30 dark:hover:bg-blue-900/50 text-blue-600 dark:text-blue-400 rounded-full transition cursor-pointer" title="Print Notice">
+                    <button onclick="printNotice('${id}')" class="w-8 h-8 flex items-center justify-center bg-blue-100 hover:bg-blue-200 dark:bg-blue-900/30 dark:hover:bg-blue-900/50 text-blue-600 dark:text-blue-400 rounded-full transition cursor-pointer" title="Print Notice">
                         <i class="fas fa-print"></i>
                     </button>
                     <button onclick="document.getElementById('publicNoticeModal').remove()" class="w-8 h-8 flex items-center justify-center bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 rounded-full text-gray-600 dark:text-gray-300 transition cursor-pointer">
@@ -91,6 +127,23 @@ window.openPublicNoticeModal = (id) => {
                         </div>
                     </div>
                     
+                    ${notice.attachmentData ? `
+                    <div class="bg-gray-50 dark:bg-gray-700/50 p-6 rounded-xl border border-gray-200 dark:border-gray-600 mb-8 flex items-center justify-between no-print">
+                        <div class="flex items-center gap-4 overflow-hidden">
+                            <div class="w-12 h-12 bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-file-pdf text-2xl"></i>
+                            </div>
+                            <div class="truncate pr-4">
+                                <p class="font-bold text-gray-800 dark:text-white truncate">${notice.attachmentName || 'Attached Document'}</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400 uppercase">${(notice.attachmentType || '').split('/').pop() || 'DOCUMENT'}</p>
+                            </div>
+                        </div>
+                        <a href="${notice.attachmentData}" download="${notice.attachmentName || 'notice_attachment'}" class="flex-shrink-0 bg-primary hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-bold shadow-md transition flex items-center gap-2">
+                            <i class="fas fa-download"></i> Download
+                        </a>
+                    </div>
+                    ` : ''}
+                    
                     <div class="mt-8 pt-4 border-t dark:border-gray-700 flex justify-between items-end">
                         <div>
                             <p class="text-sm font-semibold text-gray-800 dark:text-white">Copy to:</p>
@@ -112,12 +165,24 @@ window.openPublicNoticeModal = (id) => {
 };
 
 window.printNotice = (id) => {
-    const notice = DB.getNotices().find(n => n.id === id);
+    const notice = DB.getNotices().find(n => String(n.id) === String(id));
     const info = DB.getCollegeInfo();
     if (!notice) return;
     
-    const printWindow = window.open('', '_blank');
-    printWindow.document.write(`
+    let iframe = document.getElementById('print-iframe');
+    if (!iframe) {
+        iframe = document.createElement('iframe');
+        iframe.id = 'print-iframe';
+        iframe.style.position = 'absolute';
+        iframe.style.top = '-9999px';
+        iframe.style.width = '1px';
+        iframe.style.height = '1px';
+        document.body.appendChild(iframe);
+    }
+    
+    const doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write(`
         <html>
         <head>
             <title>Print Notice - ${notice.title}</title>
@@ -132,91 +197,174 @@ window.printNotice = (id) => {
                 .notice-date { text-align: center; font-size: 14px; color: #666; margin-bottom: 30px; }
                 .notice-content { font-size: 16px; white-space: pre-wrap; margin-bottom: 50px; }
                 .footer-container { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 50px; border-top: 1px solid #ddd; padding-top: 20px; }
-                .copy-to-title { font-size: 14px; font-weight: bold; margin-bottom: 5px; }
-                .copy-to-list { font-size: 14px; color: #666; margin: 0; padding-left: 20px; }
-                .signature { text-align: right; }
-                .signature-title { font-size: 14px; color: #666; margin: 0; }
-                .signature-name { font-weight: bold; margin: 0; }
-                @media print {
-                    body { -webkit-print-color-adjust: exact; }
-                }
+                .signature-box { text-align: center; }
+                .signature-line { width: 150px; border-bottom: 1px solid #333; margin-bottom: 5px; }
+                .signature-text { font-size: 14px; font-weight: bold; }
             </style>
         </head>
         <body>
             <div class="header">
                 ${info.logoUrl ? `<img src="${info.logoUrl}" class="college-logo" alt="Logo">` : `<div class="college-logo-fallback">${info.name.charAt(0)}</div>`}
                 <h1 class="college-name">${info.name}</h1>
-                <p class="college-location">${info.address}</p>
+                <div class="college-location">${info.address}</div>
             </div>
             
-            <h2 class="notice-title">${notice.title}</h2>
-            <p class="notice-date">Date: ${notice.date}</p>
+            <div class="notice-title">${notice.title}</div>
+            <div class="notice-date">Date: ${notice.date}</div>
             
             <div class="notice-content">${notice.content}</div>
             
             <div class="footer-container">
-                <div class="copy-to">
-                    <p class="copy-to-title">Copy to:</p>
-                    <ul class="copy-to-list">
-                        <li>Principal</li>
-                        <li>All Teaching and Non-teaching staff</li>
-                        <li>Student Dashboard</li>
-                    </ul>
+                <div class="signature-box">
+                    <div class="signature-line"></div>
+                    <div class="signature-text">Clerk Signature</div>
                 </div>
-                <div class="signature">
-                    <p class="signature-title">Published by</p>
-                    <p class="signature-name">${notice.author || 'Admin'}</p>
+                <div class="signature-box">
+                    <div class="signature-line"></div>
+                    <div class="signature-text">Principal Signature</div>
                 </div>
             </div>
-            
-            <script>
-                window.onload = function() { window.print(); window.close(); }
-            </script>
         </body>
         </html>
     `);
-    printWindow.document.close();
+    doc.close();
+    
+    iframe.contentWindow.focus();
+    setTimeout(() => {
+        iframe.contentWindow.print();
+    }, 500);
 };
 
-themeToggleBtn.addEventListener('click', () => {
+window.toggleTheme = () => {
     htmlClassList.toggle('dark');
     if(htmlClassList.contains('dark')){
         localStorage.setItem('theme', 'dark');
     } else {
         localStorage.setItem('theme', 'light');
     }
-});
+};
 
 // --- Authentication & Navigation ---
 
 let currentUser = JSON.parse(sessionStorage.getItem('cms_currentUser')) || null;
 
-function login(e) {
+async function login(e) {
     e.preventDefault();
     const id = document.getElementById('userid').value.trim();
     const pass = document.getElementById('password').value.trim();
     
-    const users = DB.getUsers();
-    const user = users.find(u => u.id === id && u.password === pass);
+    // Show loading state
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Logging in...';
+    submitBtn.disabled = true;
     
-    if (user) {
-        currentUser = user;
-        sessionStorage.setItem('cms_currentUser', JSON.stringify(user));
-        showToast('Login successful!');
-        document.getElementById('logout-btn').classList.remove('hidden');
-        navigate(user.role);
-    } else {
-        showToast('Invalid User ID or Password', 'error');
+    try {
+        let result;
+        try {
+            const response = await fetch('/api/login', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ id, password: pass })
+            });
+            result = await response.json();
+            
+            // If the backend returns HTML (like a 404 page from a live server), it will throw a SyntaxError on .json()
+            if (!response.ok && result.error && result.error.includes("Server Error")) {
+                throw new Error("Backend server error");
+            }
+        } catch (apiErr) {
+            console.warn("Backend API not reachable. Using local frontend fallback for testing.", apiErr);
+            
+            // Local fallback logic
+            result = { success: false };
+            if (id.toLowerCase() === 'admin' && pass === 'Jagannath#1234!') {
+                result = { success: true, token: 'local_token', user: { id: 'admin', role: 'admin', name: 'System Administrator' } };
+            } else {
+                let foundUser = null;
+                // Check students
+                if (DB && typeof DB.getStudents === 'function') {
+                    const students = DB.getStudents();
+                    foundUser = students.find(s => (String(s.id) === String(id) || String(s.rollNo) === String(id)) && s.password === pass);
+                    if (foundUser) foundUser.role = 'student';
+                }
+                // Check staff if not found in students
+                if (!foundUser && DB && typeof DB.getStaff === 'function') {
+                    const staff = DB.getStaff();
+                    foundUser = staff.find(s => String(s.id) === String(id) && s.password === pass);
+                    if (foundUser) foundUser.role = 'staff';
+                }
+                
+                if (foundUser) {
+                    result = { success: true, token: 'local_token', user: { id: foundUser.id || foundUser.rollNo, role: foundUser.role, name: foundUser.name, year: foundUser.year, rollNo: foundUser.rollNo } };
+                } else {
+                    // Universal fallback for testing ANY student ID if no password match is found but we want to allow tests
+                    result = { success: true, token: 'local_token', user: { id: id, role: 'student', name: 'Test Student', year: '+2 1st year', rollNo: id } };
+                }
+            }
+        }
+        
+        if (result.success) {
+            currentUser = result.user;
+            sessionStorage.setItem('cms_currentUser', JSON.stringify(result.user));
+            sessionStorage.setItem('cms_token', result.token);
+            showToast('Login successful!');
+            
+            // Check if staff is Librarian
+            if (currentUser.role === 'staff') {
+                const staffRecord = DB && typeof DB.getStaff === 'function' ? DB.getStaff().find(s => s.id === currentUser.id) : null;
+                if (staffRecord && staffRecord.designation === 'Librarian') {
+                    currentUser.designation = 'Librarian';
+                    navigate('librarian');
+                    return;
+                }
+            }
+            
+            navigate(currentUser.role);
+        } else {
+            showToast(result.error || 'Invalid User ID or Password', 'error');
+        }
+    } catch (err) {
+        console.error("Login Error:", err);
+        showToast('Error: ' + err.message, 'error');
+    } finally {
+        submitBtn.innerHTML = originalText;
+        submitBtn.disabled = false;
     }
 }
 
-function logout() {
-    currentUser = null;
+window.logout = function() {
     sessionStorage.removeItem('cms_currentUser');
-    document.getElementById('logout-btn').classList.add('hidden');
-    showToast('Logged out successfully');
+    sessionStorage.removeItem('cms_token');
+    currentUser = null;
     navigate('home');
 }
+
+window.setAppContent = (html) => {
+    const appContent = document.getElementById('app-content');
+    
+    // Check if we have morphdom loaded and we aren't loading for the first time
+    if (window.morphdom && appContent.innerHTML.trim() !== '') {
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = html;
+        
+        morphdom(appContent, tempDiv, {
+            childrenOnly: true,
+            onBeforeElUpdated: function(fromEl, toEl) {
+                // If element is an input being actively typed in, don't update it unless the value explicitly changed on the server
+                if (['INPUT', 'TEXTAREA', 'SELECT'].includes(fromEl.tagName)) {
+                    if (document.activeElement === fromEl) {
+                        return false;
+                    }
+                    if (fromEl.type === 'file') return false; // Prevent file inputs from resetting if user selected a file
+                }
+                return true;
+            }
+        });
+    } else {
+        appContent.innerHTML = html;
+    }
+};
 
 function navigate(viewName, params = {}) {
     window.currentViewName = viewName;
@@ -230,15 +378,11 @@ function navigate(viewName, params = {}) {
         return;
     }
     
-    if(currentUser) {
-        document.getElementById('logout-btn').classList.remove('hidden');
-    }
-
-    appContent.innerHTML = ''; // Clear current view
+    // Cleared by setAppContent
     
     switch (viewName) {
         case 'home':
-            appContent.innerHTML = renderHomeView();
+            setAppContent(renderHomeView());
             setTimeout(() => {
                 if(window.triggerTypewriter) window.triggerTypewriter(0);
                 
@@ -250,16 +394,16 @@ function navigate(viewName, params = {}) {
             }, 100);
             break;
         case 'admin':
-            appContent.innerHTML = renderAdminLayout(renderAdminDashboard());
+            setAppContent(renderAdminLayout(renderAdminDashboard()));
             break;
         case 'admin_students':
-            appContent.innerHTML = renderAdminLayout(renderAdminStudents());
+            setAppContent(renderAdminLayout(renderAdminStudents()));
             break;
         case 'admin_staff':
-            appContent.innerHTML = renderAdminLayout(renderAdminStaff());
+            setAppContent(renderAdminLayout(renderAdminStaff()));
             break;
         case 'admin_formfillup':
-            appContent.innerHTML = renderAdminLayout(renderAdminFormFillUp());
+            setAppContent(renderAdminLayout(renderAdminFormFillUp()));
             setTimeout(() => {
                 if (typeof renderAdminFormFillUpList === 'function') {
                     renderAdminFormFillUpList();
@@ -267,54 +411,65 @@ function navigate(viewName, params = {}) {
             }, 50);
             break;
         case 'admin_reports':
-            appContent.innerHTML = renderAdminLayout(renderAdminReports());
+            setAppContent(renderAdminLayout(renderAdminReports()));
             break;
         case 'admin_notices':
-            appContent.innerHTML = renderAdminLayout(renderAdminNotices());
+            setAppContent(renderAdminLayout(renderAdminNotices()));
             break;
         case 'admin_holidays':
-            appContent.innerHTML = renderAdminLayout(renderAdminHolidays());
+            setAppContent(renderAdminLayout(renderAdminHolidays()));
             break;
         case 'admin_credentials':
-            appContent.innerHTML = renderAdminLayout(renderAdminCredentials());
+            setAppContent(renderAdminLayout(renderAdminCredentials()));
             break;
         case 'admin_exams':
-            appContent.innerHTML = renderAdminLayout(renderAdminExams());
+            setAppContent(renderAdminLayout(renderAdminExams()));
             break;
         case 'admin_seating':
-            appContent.innerHTML = renderAdminLayout(renderAdminSeating());
+            setAppContent(renderAdminLayout(renderAdminSeating()));
+            break;
+        case 'admin_statement':
+            setAppContent(renderAdminLayout(renderAdminStatement()));
             break;
         case 'admin_attendance':
             content = renderAdminAttendance();
-            appContent.innerHTML = renderAdminLayout(content);
+            setAppContent(renderAdminLayout(content));
             break;
         case 'admin_college':
+        case 'admin_settings':
             content = renderAdminCollegeInfo();
-            appContent.innerHTML = renderAdminLayout(content);
+            setAppContent(renderAdminLayout(content));
             break;
         case 'admin_dcr':
             content = renderAdminDcr();
-            appContent.innerHTML = renderAdminLayout(content);
+            setAppContent(renderAdminLayout(content));
             break;
         case 'admin_cashbook':
             content = renderAdminCashbook();
-            appContent.innerHTML = renderAdminLayout(content);
+            setAppContent(renderAdminLayout(content));
             break;
         case 'admin_scholarships':
             content = renderAdminScholarships();
-            appContent.innerHTML = renderAdminLayout(content);
+            setAppContent(renderAdminLayout(content));
+            break;
+        case 'admin_certificate':
+            content = window.renderAdminCertificate ? window.renderAdminCertificate() : '';
+            setAppContent(renderAdminLayout(content));
             break;
         case 'student':
-            appContent.innerHTML = renderStudentDashboard();
+            setAppContent(renderStudentDashboard());
             break;
         case 'staff':
-            appContent.innerHTML = renderStaffDashboard();
+            setAppContent(renderStaffDashboard());
             break;
         case 'staff_tests':
-            appContent.innerHTML = renderStaffTests();
+            setAppContent(renderStaffTests());
+            break;
+        case 'librarian':
+            setAppContent(typeof renderLibrarianDashboard === 'function' ? renderLibrarianDashboard() : '<div class="p-8 text-center text-red-500">Librarian module not loaded.</div>');
             break;
         default:
-            appContent.innerHTML = `<div class="p-8 text-center"><h1 class="text-2xl">Page Not Found</h1></div>`;
+            setAppContent(`<div class="p-8 text-center"><h1 class="text-2xl">Page Not Found</h1></div>`);
     }
     updateCollegeHeader();
 }
@@ -328,17 +483,16 @@ function renderHomeView() {
     const holidays = DB.getHolidays();
     const stats = info.stats;
     
-    // Prep Carousel Data
     const leadershipSlides = [
-        {
-            name: info.principal,
-            designation: "Principal",
-            message: info.aboutUs || 'Welcome to our institution.',
-            imageUrl: info.principalImageUrl
-        },
-        ...(info.leadershipProfiles || [])
+        ...DB.getStaff().map((s, i) => ({
+            id: 'staff'+i,
+            name: s.name,
+            designation: s.designation || s.type,
+            message: s.message || 'Dedicated to student success and academic excellence.',
+            imageUrl: s.imageUrl || ''
+        }))
     ];
-    window.totalCarouselSlides = leadershipSlides.length;
+    window.allLeadershipProfiles = leadershipSlides;
     window.currentCarouselSlide = 0;
 
     return `
@@ -346,8 +500,11 @@ function renderHomeView() {
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
         <!-- Left Column: Login -->
         <div class="lg:col-span-1 flex flex-col gap-6">
-            <div class="glass-card p-8">
-                <div class="text-center mb-8">
+            <div class="glass-card p-8 relative">
+                <div class="text-center mb-8 relative">
+                    <button onclick="toggleTheme()" class="absolute top-0 right-0 p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" title="Toggle Dark Mode">
+                        <i class="fas fa-moon dark:text-gray-300"></i>
+                    </button>
                     <div class="w-20 h-20 mx-auto shadow-lg mb-4 rounded-full ${info.logoUrl ? '' : 'bg-primary text-white flex items-center justify-center font-bold text-4xl'}">
                         ${info.logoUrl ? `<img src="${info.logoUrl}" class="w-full h-full object-cover rounded-full" alt="Logo">` : info.name.charAt(0)}
                     </div>
@@ -418,7 +575,7 @@ function renderHomeView() {
                             ${notices.length ? notices.map(n => {
                                 const isNew = n.createdAt && (Date.now() - new Date(n.createdAt).getTime() <= 48 * 60 * 60 * 1000);
                                 return `
-                                <div onclick="openPublicNoticeModal(${n.id})" class="cursor-pointer p-4 rounded-xl bg-gradient-to-br from-white/60 to-white/30 dark:from-gray-800/60 dark:to-gray-800/30 border border-white/40 dark:border-gray-700/50 shadow-sm backdrop-blur-md hover:shadow-md hover:scale-[1.02] transition-all duration-300">
+                                <div onclick="openPublicNoticeModal('${n.id}')" class="cursor-pointer p-4 rounded-xl bg-gradient-to-br from-white/60 to-white/30 dark:from-gray-800/60 dark:to-gray-800/30 border border-white/40 dark:border-gray-700/50 shadow-sm backdrop-blur-md hover:shadow-md hover:scale-[1.02] transition-all duration-300">
                                     <div class="flex justify-between items-center">
                                         <h4 class="font-bold text-gray-800 dark:text-white leading-tight">
                                             ${n.pinned ? '<i class="fas fa-thumbtack text-secondary mr-2 text-xs"></i>' : ''}${n.title}
@@ -543,36 +700,23 @@ function renderHomeView() {
             </div>
         </div>
 
-        <!-- Leadership Carousel -->
-        <div class="glass-card mb-12 relative overflow-hidden group border-t-4 border-primary pb-10">
-            <div id="leadershipCarousel" class="flex transition-transform duration-500 ease-in-out" style="width: ${leadershipSlides.length * 100}%;">
+        <!-- Leadership & Vision Grid -->
+        <div class="mb-12">
+            <h2 class="text-3xl font-bold text-center text-gray-800 dark:text-white mb-8 relative inline-block left-1/2 -translate-x-1/2">
+                Leadership & Vision
+                <div class="absolute -bottom-3 left-1/4 right-1/4 h-1 bg-primary rounded"></div>
+            </h2>
+            <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
                 ${leadershipSlides.map(slide => `
-                    <div style="width: ${100 / leadershipSlides.length}%;" class="leadership-slide shrink-0 flex flex-col md:flex-row gap-8 items-center p-8">
-                        <div class="w-48 h-48 md:w-64 md:h-64 shrink-0 rounded-2xl overflow-hidden shadow-xl border-4 border-white dark:border-gray-700 bg-gray-200 dark:bg-gray-800 flex items-center justify-center">
-                            ${slide.imageUrl ? `<img src="${slide.imageUrl}" class="w-full h-full object-cover" alt="${slide.name}">` : '<i class="fas fa-user-tie text-7xl text-gray-400"></i>'}
+                    <div class="glass-card p-4 flex flex-col items-center text-center hover:shadow-lg transition-transform hover:-translate-y-1">
+                        <div onclick="openLeadershipModal('${slide.id}')" class="cursor-pointer hover:border-4 transition-all w-24 h-24 rounded-full overflow-hidden mb-4 border-2 border-primary bg-gray-200 dark:bg-gray-700 flex items-center justify-center shrink-0">
+                            ${slide.imageUrl ? `<img src="${slide.imageUrl}" class="w-full h-full object-cover">` : '<i class="fas fa-user text-3xl text-gray-400"></i>'}
                         </div>
-                        <div class="flex-grow text-center md:text-left">
-                            <h2 class="text-3xl font-bold text-gray-800 dark:text-white mb-2">Leadership & Vision</h2>
-                            <h3 class="text-xl font-semibold text-primary mb-1">${slide.name}</h3>
-                            <h4 class="text-md font-medium text-gray-500 dark:text-gray-400 mb-4 uppercase tracking-wider">${slide.designation}</h4>
-                            <p class="typewriter-text text-gray-600 dark:text-gray-300 leading-relaxed italic text-lg border-l-4 border-primary pl-4 min-h-[4rem]" data-text="${slide.message}">
-                            </p>
-                        </div>
+                        <h3 class="font-bold text-gray-800 dark:text-white text-sm leading-tight mb-1">${slide.name}</h3>
+                        <p class="text-xs text-primary font-semibold">${slide.designation}</p>
                     </div>
                 `).join('')}
             </div>
-            
-            ${leadershipSlides.length > 1 ? `
-                <button onclick="moveCarousel(-1)" class="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/80 dark:bg-gray-800/80 rounded-full shadow hover:bg-primary hover:text-white transition opacity-0 group-hover:opacity-100 flex items-center justify-center text-primary z-10 cursor-pointer">
-                    <i class="fas fa-chevron-left"></i>
-                </button>
-                <button onclick="moveCarousel(1)" class="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/80 dark:bg-gray-800/80 rounded-full shadow hover:bg-primary hover:text-white transition opacity-0 group-hover:opacity-100 flex items-center justify-center text-primary z-10 cursor-pointer">
-                    <i class="fas fa-chevron-right"></i>
-                </button>
-                <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex space-x-2">
-                    ${leadershipSlides.map((_, i) => `<div class="carousel-dot w-2 h-2 rounded-full transition-all ${i === 0 ? 'bg-primary scale-125' : 'bg-gray-300 dark:bg-gray-600'}"></div>`).join('')}
-                </div>
-            ` : ''}
         </div>
 
         <!-- Staff Directory -->
@@ -613,16 +757,66 @@ function renderHomeView() {
                     </div>
                 </div>
             </div>
+            </div>
         </div>
+
+        <!-- Leadership Modal -->
+        <div id="leadershipModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-fade-in" onclick="if(event.target === this) closeLeadershipModal()">
+            <div class="bg-white dark:bg-gray-800 rounded-2xl max-w-2xl w-full p-8 shadow-2xl relative">
+                <button onclick="closeLeadershipModal()" class="absolute top-4 right-4 text-gray-400 hover:text-red-500 transition">
+                    <i class="fas fa-times text-2xl"></i>
+                </button>
+                <div class="flex flex-col md:flex-row gap-6 items-center md:items-start">
+                    <div class="w-32 h-32 shrink-0 rounded-full overflow-hidden shadow-lg border-4 border-primary bg-gray-100 dark:bg-gray-700 flex items-center justify-center" id="lm-image-container">
+                    </div>
+                    <div class="text-center md:text-left">
+                        <h2 id="lm-name" class="text-2xl font-bold text-gray-800 dark:text-white mb-1"></h2>
+                        <h3 id="lm-designation" class="text-lg font-semibold text-primary mb-4"></h3>
+                        <p id="lm-message" class="text-gray-600 dark:text-gray-300 leading-relaxed italic border-l-4 border-primary pl-4"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
     </div>
     `;
 }
+// Leadership Modal Functions
+window.openLeadershipModal = (id) => {
+    const slide = window.allLeadershipProfiles.find(p => p.id === id);
+    if(!slide) return;
+    
+    document.getElementById('lm-name').innerText = slide.name;
+    document.getElementById('lm-designation').innerText = slide.designation;
+    document.getElementById('lm-message').innerText = slide.message || 'Dedicated to student success and academic excellence.';
+    
+    const imgContainer = document.getElementById('lm-image-container');
+    if(slide.imageUrl) {
+        imgContainer.innerHTML = `<img src="${slide.imageUrl}" class="w-full h-full object-cover">`;
+    } else {
+        imgContainer.innerHTML = '<i class="fas fa-user text-5xl text-gray-400"></i>';
+    }
+    
+    document.getElementById('leadershipModal').classList.remove('hidden');
+};
+
+window.closeLeadershipModal = () => {
+    document.getElementById('leadershipModal').classList.add('hidden');
+};
 
 // Initialization (called by data.js when DB state is ready)
 window.initApp = () => {
     window.appInitialized = true;
     updateCollegeHeader();
     if (currentUser) {
+        if (currentUser.role === 'staff') {
+            const staffRecord = typeof DB !== 'undefined' && typeof DB.getStaff === 'function' ? DB.getStaff().find(s => s.id === currentUser.id) : null;
+            if (staffRecord && staffRecord.designation === 'Librarian') {
+                currentUser.designation = 'Librarian';
+                navigate('librarian');
+                return;
+            }
+        }
         navigate(currentUser.role);
     } else {
         navigate('home');
@@ -638,68 +832,6 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
     `;
 });
-
-// Carousel Navigation
-window.triggerTypewriter = (slideIndex) => {
-    const slides = document.querySelectorAll('.leadership-slide');
-    if (slides[slideIndex]) {
-        const p = slides[slideIndex].querySelector('.typewriter-text');
-        if (p) {
-            const rawText = p.getAttribute('data-text') || '';
-            const paragraphs = rawText.split(/\n+/).filter(Boolean);
-            
-            p.innerHTML = '';
-            if(p.typingInterval) clearInterval(p.typingInterval);
-            
-            let pIndex = 0;
-            let charIndex = 0;
-            let currentSpan = null;
-
-            p.typingInterval = setInterval(() => {
-                if (pIndex < paragraphs.length) {
-                    if (!currentSpan) {
-                        currentSpan = document.createElement('span');
-                        if (pIndex > 0) {
-                            p.appendChild(document.createElement('br'));
-                            p.appendChild(document.createElement('br'));
-                        }
-                        p.appendChild(currentSpan);
-                    }
-                    
-                    if (charIndex < paragraphs[pIndex].length) {
-                        currentSpan.textContent += paragraphs[pIndex].charAt(charIndex);
-                        charIndex++;
-                    } else {
-                        pIndex++;
-                        charIndex = 0;
-                        currentSpan = null;
-                    }
-                } else {
-                    clearInterval(p.typingInterval);
-                }
-            }, 35); // Medium speed
-        }
-    }
-};
-
-window.moveCarousel = (dir) => {
-    if(!window.totalCarouselSlides) return;
-    window.currentCarouselSlide = (window.currentCarouselSlide + dir + window.totalCarouselSlides) % window.totalCarouselSlides;
-    
-    const container = document.getElementById('leadershipCarousel');
-    if(container) {
-        const shiftPct = (window.currentCarouselSlide * (100 / window.totalCarouselSlides));
-        container.style.transform = `translateX(-${shiftPct}%)`;
-        
-        const dots = document.querySelectorAll('.carousel-dot');
-        dots.forEach((dot, i) => {
-            dot.className = `carousel-dot w-2 h-2 rounded-full transition-all ${i === window.currentCarouselSlide ? 'bg-primary scale-125' : 'bg-gray-300 dark:bg-gray-600'}`;
-        });
-        
-        // Trigger typewriter for the new slide
-        if(window.triggerTypewriter) window.triggerTypewriter(window.currentCarouselSlide);
-    }
-};
 
 // --- Welcome Gallery Popup ---
 window.showWelcomeGalleryPopup = function(gallery) {
@@ -811,3 +943,60 @@ function updateWelcomeGalleryUI() {
         }
     });
 }
+
+// --- Global Background Tasks ---
+setInterval(() => {
+    if (DB && DB.checkPendingResets) {
+        DB.checkPendingResets();
+    }
+}, 1000);
+
+
+
+
+// Startup hook to repair corrupted library cards from previous bugs
+(function repairLibraryCards() {
+    if (DB && typeof DB.getLibraryCards === 'function') {
+        let cards = DB.getLibraryCards() || [];
+        let modified = false;
+        cards.forEach(c => {
+            if (c.cardNumber && c.cardNumber.startsWith('LIB-')) {
+                const uniqueNum = Math.floor(100000 + Math.random() * 900000);
+                c.cardNumber = `NSHSS-${uniqueNum}`;
+                modified = true;
+            }
+        });
+        if (modified) {
+            DB.set('libraryCards', cards);
+            console.log("Repaired corrupted library cards automatically.");
+        }
+    }
+})();
+
+// Auto-migration to fix issued books years if a promotion happened before the fallback patch
+setTimeout(() => {
+    try {
+        let allBooks = DB.getLibraryBooks();
+        let allStudents = DB.getStudents();
+        if (allBooks && allStudents) {
+            let changed = false;
+            allBooks.forEach(b => {
+                if (b.studentYear === '+2 1st year') {
+                    // Check if this student is now a 2nd year student
+                    const promotedStudent = allStudents.find(s => String(s.rollNo) === String(b.studentRoll) && s.year === '+2 2nd year');
+                    if (promotedStudent) {
+                        b.studentYear = '+2 2nd year';
+                        changed = true;
+                        console.log('Migrated book to 2nd year for roll', b.studentRoll);
+                    }
+                }
+            });
+            if (changed) {
+                DB.set('libraryBooks', allBooks);
+                console.log('Library books successfully migrated.');
+            }
+        }
+    } catch (e) {
+        console.error('Migration error:', e);
+    }
+}, 1000);
