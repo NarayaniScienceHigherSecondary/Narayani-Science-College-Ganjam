@@ -17,6 +17,7 @@ window._state = {
     libraryBooks: [],
     libraryFines: [],
     gallery: [],
+    moneyReceipts: [],
     pendingResets: { dcr: null, cashbook: null }
 };
 
@@ -346,13 +347,13 @@ const DB = {
     updateCollegeInfo: (info) => {
         DB.set('collegeInfo', info);
     },
-    saveAttendance: (date, targetYear, records) => {
+    saveAttendance: (date, targetYear, subjectName, records) => {
         const attendanceList = DB.getAttendance();
-        const index = attendanceList.findIndex(a => a.date === date && a.targetYear === targetYear);
+        const index = attendanceList.findIndex(a => a.date === date && a.targetYear === targetYear && a.subjectName === subjectName);
         if(index !== -1) {
             attendanceList[index].records = records;
         } else {
-            attendanceList.push({ date, targetYear, records });
+            attendanceList.push({ date, targetYear, subjectName, records });
         }
         DB.set('attendance', attendanceList);
     },
@@ -559,6 +560,39 @@ generateLibraryCard: (cardId) => {
         let books = DB.getLibraryBooks();
         books = books.filter(b => b.id !== id);
         DB.set('libraryBooks', books);
+    },
+    getMoneyReceipts: () => {
+        return window._state.moneyReceipts || [];
+    },
+    saveMoneyReceipt: (receipt) => {
+        const receipts = DB.getMoneyReceipts();
+        // Generate unique number based on class
+        if (!receipt.receiptNumber) {
+            let nextNum = 1;
+            const classReceipts = receipts.filter(r => r.class === receipt.class);
+            if (classReceipts.length > 0) {
+                const max = Math.max(...classReceipts.map(r => parseInt(r.receiptNumber) || 0));
+                nextNum = max + 1;
+            }
+            receipt.receiptNumber = nextNum.toString().padStart(3, '0');
+        }
+        receipts.push(receipt);
+        DB.set('moneyReceipts', receipts);
+        return receipt;
+    },
+    deleteMoneyReceipt: (receiptNumber) => {
+        let receipts = DB.getMoneyReceipts();
+        receipts = receipts.filter(r => r.receiptNumber !== receiptNumber);
+        DB.set('moneyReceipts', receipts);
+    },
+    deleteAllMoneyReceipts: (filterClass = 'all') => {
+        if (filterClass === 'all') {
+            DB.set('moneyReceipts', []);
+        } else {
+            let receipts = DB.getMoneyReceipts();
+            receipts = receipts.filter(r => r.class !== filterClass);
+            DB.set('moneyReceipts', receipts);
+        }
     }
 };
 

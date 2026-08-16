@@ -17,6 +17,7 @@ function renderStaffDashboard() {
     if (!staff) return `<div class="p-8 text-center text-red-500">Staff Profile Not Found</div>`;
 
     const isPeon = staff && ((staff.post && staff.post.toLowerCase().includes('peon')) || (staff.designation && staff.designation.toLowerCase().includes('peon')));
+    const isPrincipal = staff && staff.designation === 'Principal';
     
     return `
     <div class="max-w-7xl mx-auto px-4 py-8 w-full animate-fade-in font-sans">
@@ -47,44 +48,74 @@ function renderStaffDashboard() {
         </div>
 
         <!-- Quick Actions Panel -->
-        <div class="mb-8 grid grid-cols-1 md:grid-cols-3 gap-4">
-            <button onclick="document.getElementById('editProfileModal').classList.remove('hidden')" class="glass-card p-6 flex flex-col items-center justify-center hover:scale-105 hover:shadow-xl transition-all duration-300 border border-blue-500/30">
-                <div class="w-12 h-12 bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center mb-3">
-                    <i class="fas fa-user-edit text-xl"></i>
-                </div>
-                <span class="font-bold text-gray-800 dark:text-white">Edit Profile</span>
-            </button>
-            
+        <div class="mb-8 grid grid-cols-2 lg:grid-cols-4 gap-4">
+
             ${!isPeon ? `
-            <button onclick="openAttendanceModal()" class="glass-card p-6 flex flex-col items-center justify-center hover:scale-105 hover:shadow-xl transition-all duration-300 border border-emerald-500/30">
-                <div class="w-12 h-12 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center mb-3">
-                    <i class="fas fa-clipboard-check text-xl"></i>
+            <button onclick="openAttendanceModal()" class="glass-card p-4 lg:p-6 flex flex-col items-center justify-center hover:scale-105 hover:shadow-xl transition-all duration-300 border border-emerald-500/30">
+                <div class="w-10 h-10 lg:w-12 lg:h-12 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center mb-2 lg:mb-3">
+                    <i class="fas fa-clipboard-check text-lg lg:text-xl"></i>
                 </div>
-                <span class="font-bold text-gray-800 dark:text-white">Mark Attendance</span>
+                <span class="font-bold text-gray-800 dark:text-white text-sm lg:text-base text-center">Mark Attendance</span>
             </button>
             
-            <button onclick="document.getElementById('staffNoticeModal').classList.remove('hidden')" class="glass-card p-6 flex flex-col items-center justify-center hover:scale-105 hover:shadow-xl transition-all duration-300 border border-purple-500/30">
-                <div class="w-12 h-12 bg-purple-100 dark:bg-purple-900/50 text-purple-600 dark:text-purple-400 rounded-full flex items-center justify-center mb-3">
-                    <i class="fas fa-bullhorn text-xl"></i>
+            <button onclick="document.getElementById('staffNoticeModal').classList.remove('hidden')" class="glass-card p-4 lg:p-6 flex flex-col items-center justify-center hover:scale-105 hover:shadow-xl transition-all duration-300 border border-purple-500/30">
+                <div class="w-10 h-10 lg:w-12 lg:h-12 bg-purple-100 dark:bg-purple-900/50 text-purple-600 dark:text-purple-400 rounded-full flex items-center justify-center mb-2 lg:mb-3">
+                    <i class="fas fa-bullhorn text-lg lg:text-xl"></i>
                 </div>
-                <span class="font-bold text-gray-800 dark:text-white">Publish Notice</span>
+                <span class="font-bold text-gray-800 dark:text-white text-sm lg:text-base text-center">Publish Notice</span>
+            </button>
+            
+            <button onclick="navigate('staff_tests')" class="glass-card p-4 lg:p-6 flex flex-col items-center justify-center hover:scale-105 hover:shadow-xl transition-all duration-300 border border-indigo-500/30">
+                <div class="w-10 h-10 lg:w-12 lg:h-12 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 rounded-full flex items-center justify-center mb-2 lg:mb-3">
+                    <i class="fas fa-file-alt text-lg lg:text-xl"></i>
+                </div>
+                <span class="font-bold text-gray-800 dark:text-white text-sm lg:text-base text-center">Manage Tests</span>
             </button>
             ` : `
-            <div class="glass-card p-6 flex flex-col items-center justify-center opacity-50 cursor-not-allowed border border-gray-300/30">
-                <div class="w-12 h-12 bg-gray-200 dark:bg-gray-700 text-gray-400 rounded-full flex items-center justify-center mb-3">
-                    <i class="fas fa-lock text-xl"></i>
+            <div class="glass-card p-4 lg:p-6 flex flex-col items-center justify-center opacity-50 cursor-not-allowed border border-gray-300/30">
+                <div class="w-10 h-10 lg:w-12 lg:h-12 bg-gray-200 dark:bg-gray-700 text-gray-400 rounded-full flex items-center justify-center mb-2 lg:mb-3">
+                    <i class="fas fa-lock text-lg lg:text-xl"></i>
                 </div>
-                <span class="font-bold text-gray-500 dark:text-gray-400">Attendance (Locked)</span>
+                <span class="font-bold text-gray-500 dark:text-gray-400 text-sm lg:text-base text-center">Attendance (Locked)</span>
             </div>
             
-            <div class="glass-card p-6 flex flex-col items-center justify-center opacity-50 cursor-not-allowed border border-gray-300/30">
-                <div class="w-12 h-12 bg-gray-200 dark:bg-gray-700 text-gray-400 rounded-full flex items-center justify-center mb-3">
-                    <i class="fas fa-lock text-xl"></i>
+            <div class="glass-card p-4 lg:p-6 flex flex-col items-center justify-center opacity-50 cursor-not-allowed border border-gray-300/30">
+                <div class="w-10 h-10 lg:w-12 lg:h-12 bg-gray-200 dark:bg-gray-700 text-gray-400 rounded-full flex items-center justify-center mb-2 lg:mb-3">
+                    <i class="fas fa-lock text-lg lg:text-xl"></i>
                 </div>
-                <span class="font-bold text-gray-500 dark:text-gray-400">Notice (Locked)</span>
+                <span class="font-bold text-gray-500 dark:text-gray-400 text-sm lg:text-base text-center">Notice (Locked)</span>
+            </div>
+            
+            <div class="glass-card p-4 lg:p-6 flex flex-col items-center justify-center opacity-50 cursor-not-allowed border border-gray-300/30">
+                <div class="w-10 h-10 lg:w-12 lg:h-12 bg-gray-200 dark:bg-gray-700 text-gray-400 rounded-full flex items-center justify-center mb-2 lg:mb-3">
+                    <i class="fas fa-lock text-lg lg:text-xl"></i>
+                </div>
+                <span class="font-bold text-gray-500 dark:text-gray-400 text-sm lg:text-base text-center">Tests (Locked)</span>
             </div>
             `}
         </div>
+
+        ${isPrincipal ? `
+        <div class="mb-8">
+            <h3 class="text-xl font-bold mb-4 text-gray-800 dark:text-white flex items-center">
+                <i class="fas fa-crown text-yellow-500 mr-2"></i> Principal Powers
+            </h3>
+            <div class="glass-card p-6 flex flex-col md:flex-row gap-4 items-center justify-between border-l-4 border-yellow-500">
+                <div>
+                    <h4 class="font-bold text-lg text-gray-800 dark:text-white">Export Student Credentials</h4>
+                    <p class="text-sm text-gray-600 dark:text-gray-400">Download the Excel list of student IDs and system passwords by year.</p>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <button onclick="exportStudentCredentials('+2 1st year')" class="px-6 py-2 bg-yellow-500 hover:bg-yellow-600 text-white rounded-lg shadow-md transition font-bold flex items-center whitespace-nowrap">
+                        <i class="fas fa-file-excel mr-2"></i> 1st Year
+                    </button>
+                    <button onclick="exportStudentCredentials('+2 2nd year')" class="px-6 py-2 bg-yellow-500 hover:bg-yellow-600 text-white rounded-lg shadow-md transition font-bold flex items-center whitespace-nowrap">
+                        <i class="fas fa-file-excel mr-2"></i> 2nd Year
+                    </button>
+                </div>
+            </div>
+        </div>
+        ` : ''}
 
         <div class="flex flex-col lg:flex-row gap-8 relative">
             <!-- Sidebar Overlay -->
@@ -145,6 +176,9 @@ function renderStaffDashboard() {
                                 <option value="" disabled selected>Select Year</option>
                                 <option value="+2 1st year">+2 1st year</option>
                                 <option value="+2 2nd year">+2 2nd year</option>
+                            </select>
+                            <select id="attSubject" class="px-3 py-1 border rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white w-40" required>
+                                <option value="" disabled selected>Select Subject</option>
                             </select>
                             <input type="date" id="attDate" value="${new Date().toISOString().split('T')[0]}" class="px-3 py-1 border rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white">
                             <button onclick="checkAttendanceLock()" class="px-4 py-1 bg-secondary text-white rounded hover:bg-blue-600">Load</button>
@@ -222,10 +256,23 @@ function handleStaffAddNotice(e) {
 function submitAttendance() {
     const date = document.getElementById('attDate').value;
     const targetYear = document.getElementById('attTargetYear').value;
+    const subjectName = document.getElementById('attSubject').value.trim();
+    
+    if (!targetYear || !subjectName) {
+        return showToast("Please select a year and enter a subject first", "error");
+    }
+
     const students = DB.getStudents().filter(s => {
-        if (targetYear) return s.year === targetYear;
+        if (s.year !== targetYear) return false;
+        if (subjectName) {
+            const isOptionalSubject = DB.getStudents().some(st => st.year === targetYear && (st.optionalSubject1 === subjectName || st.optionalSubject2 === subjectName));
+            if (isOptionalSubject) {
+                return s.optionalSubject1 === subjectName || s.optionalSubject2 === subjectName;
+            }
+        }
         return true;
     });
+    
     const records = {};
     
     students.forEach(s => {
@@ -235,8 +282,8 @@ function submitAttendance() {
         }
     });
 
-    DB.saveAttendance(date, targetYear, records);
-    showToast(`Attendance saved for ${targetYear} on ${date}`);
+    DB.saveAttendance(date, targetYear, subjectName, records);
+    showToast(`Attendance saved for ${subjectName} on ${date}`);
     document.getElementById('attendanceModal').classList.add('hidden');
 }
 
@@ -244,7 +291,49 @@ window.openAttendanceModal = () => {
     const today = new Date().toISOString().split('T')[0];
     document.getElementById('attDate').value = today;
     document.getElementById('attTargetYear').value = "";
-    document.getElementById('attendanceTableBody').innerHTML = '<tr><td colspan="3" class="px-4 py-8 text-center text-gray-500">Please select a year and click Load.</td></tr>';
+    
+    // Auto-fill subject based on staff post
+    let autoSubject = "";
+    if (window.currentUser && window.currentUser.id) {
+        const staff = DB.getStaff().find(s => s.id === window.currentUser.id);
+        if (staff) {
+            const title = staff.post || staff.designation || "";
+            // Remove common title suffixes and typos (e.g. Lecturer, latuctre, Teacher)
+            autoSubject = title.replace(/(Lecturer|latuctre|Teacher|Professor|Faculty|PGT|TGT|HOD)/ig, '').trim();
+            
+            if (!autoSubject && title && !title.toLowerCase().includes('principal') && !title.toLowerCase().includes('peon')) {
+                // fallback to the whole title if it's completely stripped but wasn't a non-teaching role
+                autoSubject = title.trim();
+            }
+        }
+    }
+    
+    // Populate subject dropdown dynamically
+    const allSubjects = new Set();
+    DB.getStudents().forEach(s => {
+        if (s.optionalSubject1) allSubjects.add(s.optionalSubject1);
+        if (s.optionalSubject2) allSubjects.add(s.optionalSubject2);
+        if (s.compulsorySubjects) s.compulsorySubjects.forEach(c => allSubjects.add(c));
+    });
+    
+    const subjectSelect = document.getElementById('attSubject');
+    subjectSelect.innerHTML = '<option value="" disabled selected>Select Subject</option>';
+    Array.from(allSubjects).sort().forEach(subj => {
+        const option = document.createElement('option');
+        option.value = subj;
+        option.textContent = subj;
+        subjectSelect.appendChild(option);
+    });
+    
+    // Try to auto-select if autoSubject matches any option (case-insensitive)
+    if (autoSubject) {
+        const options = Array.from(subjectSelect.options);
+        const match = options.find(opt => opt.value.toLowerCase() === autoSubject.toLowerCase());
+        if (match) {
+            subjectSelect.value = match.value;
+        }
+    }
+    document.getElementById('attendanceTableBody').innerHTML = '<tr><td colspan="3" class="px-4 py-8 text-center text-gray-500">Please select a year, enter a subject, and click Load.</td></tr>';
     document.getElementById('submitAttBtn').disabled = true;
     document.getElementById('submitAttBtn').classList.replace('bg-primary', 'bg-gray-400');
     document.getElementById('submitAttBtn').classList.replace('hover:bg-blue-800', 'cursor-not-allowed');
@@ -254,19 +343,29 @@ window.openAttendanceModal = () => {
 window.checkAttendanceLock = () => {
     const date = document.getElementById('attDate').value;
     const targetYear = document.getElementById('attTargetYear').value;
+    const subjectName = document.getElementById('attSubject').value.trim();
     
-    if (!targetYear) {
-        showToast("Please select a year first");
+    if (!targetYear || !subjectName) {
+        showToast("Please select a year and enter a subject first");
         return;
     }
     
     const attendanceList = DB.getAttendance();
-    const exists = attendanceList.find(a => a.date === date && a.targetYear === targetYear);
+    const exists = attendanceList.find(a => a.date === date && a.targetYear === targetYear && (a.subjectName || '') === subjectName);
     const btn = document.getElementById('submitAttBtn');
     
     // Render the table
     const tbody = document.getElementById('attendanceTableBody');
-    const students = DB.getStudents().filter(s => s.year === targetYear);
+    let students = DB.getStudents().filter(s => {
+        if (s.year !== targetYear) return false;
+        if (subjectName) {
+            const isOptionalSubject = DB.getStudents().some(st => st.year === targetYear && (st.optionalSubject1 === subjectName || st.optionalSubject2 === subjectName));
+            if (isOptionalSubject) {
+                return s.optionalSubject1 === subjectName || s.optionalSubject2 === subjectName;
+            }
+        }
+        return true;
+    });
     
     if (students.length === 0) {
         tbody.innerHTML = '<tr><td colspan="3" class="px-4 py-8 text-center text-gray-500">No students available in this batch.</td></tr>';
@@ -425,6 +524,16 @@ function handleCreateTest(e) {
         results: {}
     };
     DB.saveClassTest(test);
+    
+    // Auto-generate notice for test creation
+    DB.addNotice({
+        title: `Class Test Scheduled: ${test.subjectName}`,
+        content: `A new class test for ${test.subjectName} has been scheduled on ${test.date} by ${currentUser.name}. ${test.targetYear ? `This is for students in ${test.targetYear}.` : ''}`,
+        author: currentUser.name,
+        date: new Date().toISOString().split('T')[0],
+        pinned: false
+    });
+    
     showToast('Class test created successfully!');
     navigate('staff_tests');
 }
@@ -493,6 +602,16 @@ function saveTestMarks(publish) {
         if(confirm('Are you sure you want to publish these results? They will become visible to students immediately.')) {
             test.isPublished = true;
             DB.saveClassTest(test);
+            
+            // Auto-generate notice for results published
+            DB.addNotice({
+                title: `Class Test Results Published: ${test.subjectName}`,
+                content: `The results for the ${test.subjectName} class test have been published by ${currentUser.name}. Students can now view their marks on their dashboard.`,
+                author: currentUser.name,
+                date: new Date().toISOString().split('T')[0],
+                pinned: false
+            });
+            
             showToast('Test results published successfully!');
             navigate('staff_tests');
         }
@@ -503,3 +622,45 @@ function saveTestMarks(publish) {
         navigate('staff_tests');
     }
 }
+
+// Principal Specific Powers
+window.exportStudentCredentials = (targetYear) => {
+    const users = DB.getUsers().filter(u => u.role === 'student' && u.year === targetYear);
+    
+    if (users.length === 0) {
+        return showToast(`No student credentials found for ${targetYear}.`);
+    }
+    
+    // Sort by roll number
+    users.sort((a, b) => {
+        return a.id.localeCompare(b.id);
+    });
+
+    // Create a strict, clean CSV string
+    // Enclosing values in quotes prevents issues if data contains commas
+    let csv = `"Year","Roll No / ID","Name","System Password"\r\n`;
+
+    users.forEach(u => {
+        const safeYear = (u.year || "").replace(/"/g, '""');
+        const safeId = (u.id || "").replace(/"/g, '""');
+        const safeName = (u.name || "").replace(/"/g, '""');
+        const safePassword = (u.password || "").replace(/"/g, '""');
+        
+        csv += `"${safeYear}","${safeId}","${safeName}","${safePassword}"\r\n`;
+    });
+    
+    const blob = new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", `Student_Credentials_${targetYear.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    showToast(`Credentials for ${targetYear} exported successfully!`);
+};
+
+
+
+

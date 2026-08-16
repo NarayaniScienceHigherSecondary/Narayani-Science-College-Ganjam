@@ -82,6 +82,9 @@ function renderAdminLayout(content) {
                     <button onclick="navigate('admin_certificate')" class="w-full text-left px-4 py-2.5 rounded-lg hover:bg-blue-50 hover:text-primary dark:hover:bg-gray-700 transition-colors ${window.currentAdminView === 'certificate' ? 'bg-blue-50 text-primary dark:bg-gray-700' : 'text-gray-600 dark:text-gray-300'}">
                         <i class="fas fa-award w-6"></i> Achievement Certificate
                     </button>
+                    <button onclick="navigate('admin_receipts')" class="w-full text-left px-4 py-2.5 rounded-lg hover:bg-blue-50 hover:text-primary dark:hover:bg-gray-700 transition-colors ${window.currentAdminView === 'receipts' ? 'bg-blue-50 text-primary dark:bg-gray-700' : 'text-gray-600 dark:text-gray-300'}">
+                        <i class="fas fa-file-invoice-dollar w-6"></i> Money Receipt
+                    </button>
                     <a href="#" onclick="navigate('admin_scholarships')" class="flex items-center px-4 py-2.5 rounded-lg hover:bg-blue-50 hover:text-primary dark:hover:bg-gray-700 transition-colors ${window.currentAdminView === 'scholarships' ? 'bg-blue-50 text-primary dark:bg-gray-700' : 'text-gray-600 dark:text-gray-300'}">
                         <i class="fas fa-graduation-cap w-6"></i> Scholarships
                     </a>
@@ -1571,40 +1574,123 @@ function renderAdminAttendance() {
     attendance.sort((a,b) => new Date(b.date) - new Date(a.date));
     
     return `
-    <div>
+    <div class="space-y-8">
+        
+        <div class="glass-card p-6 mb-8 border-l-4 border-primary">
+            <h3 class="text-xl font-bold text-gray-800 dark:text-white mb-4">Take New Attendance</h3>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Date</label>
+                    <input type="date" id="newAttDate" value="${new Date().toISOString().split('T')[0]}" class="w-full px-3 py-2 border rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Target Year</label>
+                    <select id="newAttYear" class="w-full px-3 py-2 border rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white" required>
+                        <option value="">-- Select Year --</option>
+                        <option value="+2 1st year">+2 1st year</option>
+                        <option value="+2 2nd year">+2 2nd year</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Subject Name</label>
+                    <input type="text" id="newAttSubject" placeholder="e.g. Physics, English..." class="w-full px-3 py-2 border rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white" required>
+                </div>
+                <div class="flex items-end">
+                    <button onclick="takeNewAdminAttendance()" class="w-full px-4 py-2 bg-primary text-white rounded shadow hover:bg-blue-800 transition font-bold">
+                        Fetch Students
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <h2 class="text-2xl font-bold text-gray-800 dark:text-white mb-6">Attendance Overview</h2>
         
-        <div class="space-y-6">
-            ${attendance.map(att => {
-                let p = 0, a = 0, l = 0;
-                Object.values(att.records).forEach(status => {
-                    if(status === 'Present') p++;
-                    if(status === 'Absent') a++;
-                    if(status === 'Late') l++;
+        <div class="space-y-4">
+            ${(() => {
+                if (attendance.length === 0) {
+                    return `<div class="glass-card p-8 text-center text-gray-500">No attendance records found. Teachers must mark attendance first.</div>`;
+                }
+
+                // Group by date and then year
+                const groupedAtt = {};
+                attendance.forEach(att => {
+                    const year = att.targetYear || 'All Batches';
+                    if(!groupedAtt[att.date]) groupedAtt[att.date] = {};
+                    if(!groupedAtt[att.date][year]) groupedAtt[att.date][year] = [];
+                    groupedAtt[att.date][year].push(att);
                 });
-                
-                return `
-                <div class="glass-card p-6">
-                    <div class="flex justify-between items-center mb-4">
-                        <h3 class="font-bold text-lg text-gray-800 dark:text-white">Date: ${att.date} <span class="text-primary text-sm">(${att.targetYear || 'All'})</span></h3>
-                        <div class="flex space-x-2">
-                            <button onclick="exportAttendanceExcel('${att.date}', '${att.targetYear || ''}')" class="px-3 py-1 bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/30 dark:text-green-400 dark:hover:bg-green-900/50 rounded-lg text-sm font-semibold transition flex items-center">
-                                <i class="fas fa-file-excel mr-2"></i> Export
-                            </button>
-                            <button onclick="openAdminEditAtt('${att.date}', '${att.targetYear || ''}')" class="px-3 py-1 bg-blue-100 text-blue-700 hover:bg-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/50 rounded-lg text-sm font-semibold transition flex items-center">
-                                <i class="fas fa-edit mr-2"></i> Edit
-                            </button>
+
+                // Sort dates descending
+                const sortedDates = Object.keys(groupedAtt).sort((a,b) => new Date(b) - new Date(a));
+
+                return sortedDates.map(date => {
+                    const yearGroups = groupedAtt[date];
+                    const totalDateSessions = Object.values(yearGroups).reduce((sum, arr) => sum + arr.length, 0);
+                    
+                    return `
+                    <details class="glass-card group mb-4">
+                        <summary class="cursor-pointer p-5 font-bold text-lg text-gray-800 dark:text-white flex justify-between items-center outline-none" style="list-style: none;">
+                            <div class="flex items-center">
+                                <i class="far fa-calendar-alt text-blue-500 mr-3 text-2xl group-open:text-blue-600 transition-colors"></i>
+                                ${date}
+                            </div>
+                            <span class="text-sm font-normal bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400 px-3 py-1 rounded-full">${totalDateSessions} Session${totalDateSessions > 1 ? 's' : ''}</span>
+                        </summary>
+                        <div class="p-4 pt-2 border-t border-gray-100 dark:border-gray-700 space-y-3">
+                            ${Object.keys(yearGroups).sort().map(year => {
+                                const recordsForYear = yearGroups[year];
+                                return `
+                                <details class="bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm group/year">
+                                    <summary class="cursor-pointer p-4 font-bold text-md text-gray-700 dark:text-gray-200 flex justify-between items-center outline-none" style="list-style: none;">
+                                        <div class="flex items-center">
+                                            <i class="far fa-folder text-indigo-500 mr-3 text-xl group-open/year:hidden"></i>
+                                            <i class="far fa-folder-open text-indigo-500 mr-3 text-xl hidden group-open/year:block"></i>
+                                            ${year}
+                                        </div>
+                                        <span class="text-xs font-normal bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-400 px-3 py-1 rounded-full">${recordsForYear.length} Subject${recordsForYear.length > 1 ? 's' : ''}</span>
+                                    </summary>
+                                    <div class="p-4 pt-0 border-t border-gray-200 dark:border-gray-700 grid gap-4 grid-cols-1 lg:grid-cols-2 mt-4">
+                                        ${recordsForYear.map(att => {
+                                            let p = 0, a = 0, l = 0;
+                                            Object.values(att.records).forEach(status => {
+                                                if(status === 'Present') p++;
+                                                if(status === 'Absent') a++;
+                                                if(status === 'Late') l++;
+                                            });
+                                            return `
+                                            <div class="bg-white dark:bg-gray-900 rounded-xl p-4 border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition">
+                                                <div class="flex justify-between items-start mb-3">
+                                                    <div class="pr-2">
+                                                        <h4 class="font-bold text-gray-800 dark:text-white mb-1 line-clamp-1">
+                                                            ${att.subjectName || 'General'}
+                                                        </h4>
+                                                    </div>
+                                                    <div class="flex space-x-2 shrink-0">
+                                                        <button onclick="exportAttendanceExcel('${att.date}', '${att.targetYear || ''}', '${att.subjectName || ''}')" class="w-8 h-8 flex items-center justify-center bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/30 dark:text-green-400 rounded-full transition" title="Export CSV">
+                                                            <i class="fas fa-file-excel"></i>
+                                                        </button>
+                                                        <button onclick="openAdminEditAtt('${att.date}', '${att.targetYear || ''}', '${att.subjectName || ''}')" class="w-8 h-8 flex items-center justify-center bg-blue-100 text-blue-700 hover:bg-blue-200 dark:bg-blue-900/30 dark:text-blue-400 rounded-full transition" title="Edit Record">
+                                                            <i class="fas fa-edit"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                <div class="flex space-x-4 border-t dark:border-gray-700 pt-2 mt-2">
+                                                    <span class="text-xs font-bold text-green-600 dark:text-green-400"><i class="fas fa-check-circle mr-1"></i>P: ${p}</span>
+                                                    <span class="text-xs font-bold text-red-600 dark:text-red-400"><i class="fas fa-times-circle mr-1"></i>A: ${a}</span>
+                                                    <span class="text-xs font-bold text-yellow-600 dark:text-yellow-400"><i class="fas fa-clock mr-1"></i>L: ${l}</span>
+                                                </div>
+                                            </div>
+                                            `;
+                                        }).join('')}
+                                    </div>
+                                </details>
+                                `;
+                            }).join('')}
                         </div>
-                    </div>
-                    <div class="flex space-x-4">
-                        <span class="px-3 py-1 bg-green-100 text-green-700 rounded font-semibold text-sm">Present: ${p}</span>
-                        <span class="px-3 py-1 bg-red-100 text-red-700 rounded font-semibold text-sm">Absent: ${a}</span>
-                        <span class="px-3 py-1 bg-yellow-100 text-yellow-700 rounded font-semibold text-sm">Late: ${l}</span>
-                    </div>
-                </div>
-                `;
-            }).join('')}
-            ${attendance.length === 0 ? `<div class="glass-card p-8 text-center text-gray-500">No attendance records found. Teachers must mark attendance first.</div>` : ''}
+                    </details>
+                    `;
+                }).join('');
+            })()}
         </div>
 
         <!-- Admin Edit Attendance Modal -->
@@ -1640,46 +1726,69 @@ function renderAdminAttendance() {
     `;
 }
 
-window.exportAttendanceExcel = (date, targetYear) => {
-    const att = DB.getAttendance().find(a => a.date === date && (a.targetYear || '') === (targetYear || ''));
+window.takeNewAdminAttendance = () => {
+    const date = document.getElementById('newAttDate').value;
+    const year = document.getElementById('newAttYear').value;
+    const subject = document.getElementById('newAttSubject').value.trim();
+    if(!date || !year || !subject) return showToast('Please fill all fields', 'error');
+    openAdminEditAtt(date, year, subject);
+};
+
+window.exportAttendanceExcel = (date, targetYear, subjectName = '') => {
+    const att = DB.getAttendance().find(a => a.date === date && (a.targetYear || '') === (targetYear || '') && (a.subjectName || '') === subjectName);
     if (!att) return;
     const students = DB.getStudents();
     
     // Add UTF-8 BOM for perfect Excel compatibility
     let csv = "\uFEFF";
     csv += "Narayani Science Higher Secondary School\r\n";
-    csv += `Attendance Report - Date: ${date} - Batch: ${targetYear || 'All'}\r\n\r\n`;
-    csv += "Roll No,Student Name,Batch,Status\r\n";
+    csv += `Attendance Report\r\n`;
+    csv += `Date: ${date}\r\n`;
+    csv += `Batch: ${targetYear || 'All'}\r\n`;
+    csv += `Subject: ${subjectName || 'General'}\r\n\r\n`;
+    csv += "Roll No,Student Name,Batch,Subject,Status\r\n";
     
     Object.keys(att.records).forEach(rollNo => {
         const stu = students.find(s => s.rollNo === rollNo && (!att.targetYear || s.year === att.targetYear));
         const status = att.records[rollNo];
         const name = stu ? stu.name.replace(/"/g, '""') : 'Unknown';
         const batch = stu ? stu.year : 'Unknown';
-        csv += `"${rollNo}","${name}","${batch}","${status}"\r\n`;
+        const subj = subjectName || 'General';
+        csv += `"${rollNo}","${name}","${batch}","${subj}","${status}"\r\n`;
     });
     
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement("a");
     const url = URL.createObjectURL(blob);
     link.setAttribute("href", url);
-    link.setAttribute("download", `Attendance_${date}_${targetYear || 'All'}.csv`);
+    link.setAttribute("download", `Attendance_${date}_${targetYear || 'All'}_${subjectName || 'General'}.csv`);
     link.style.visibility = 'hidden';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
 };
 
-window.openAdminEditAtt = (date, targetYear) => {
+window.openAdminEditAtt = (date, targetYear, subjectName = '') => {
     window.currentEditAttDate = date;
     window.currentEditAttYear = targetYear;
-    const att = DB.getAttendance().find(a => a.date === date && (a.targetYear || '') === (targetYear || ''));
+    window.currentEditAttSubject = subjectName;
+    
+    document.getElementById('adminEditAttDateStr').innerText = `${date} | ${targetYear || 'All'} | ${subjectName || 'General'}`;
+    
+    const att = DB.getAttendance().find(a => a.date === date && (a.targetYear || '') === (targetYear || '') && (a.subjectName || '') === subjectName);
     const students = DB.getStudents().filter(s => {
-        if (targetYear) return s.year === targetYear;
+        if (targetYear && s.year !== targetYear) return false;
+        
+        if (subjectName) {
+            const isOptionalSubject = DB.getStudents().some(st => st.year === targetYear && (st.optionalSubject1 === subjectName || st.optionalSubject2 === subjectName));
+            if (isOptionalSubject) {
+                return s.optionalSubject1 === subjectName || s.optionalSubject2 === subjectName;
+            }
+        }
+        
         return true;
     });
     
-    document.getElementById('adminEditAttDateStr').innerText = date + (targetYear ? ' (' + targetYear + ')' : '');
     const tbody = document.getElementById('adminEditAttTableBody');
     
     tbody.innerHTML = students.map(s => {
@@ -1708,8 +1817,16 @@ window.openAdminEditAtt = (date, targetYear) => {
 window.saveAdminAttendance = () => {
     const date = window.currentEditAttDate;
     const targetYear = window.currentEditAttYear;
-    const students = DB.getStudents().filter(s => {
-        if (targetYear) return s.year === targetYear;
+    const subjectName = window.currentEditAttSubject;
+    
+    let students = DB.getStudents().filter(s => {
+        if (targetYear && s.year !== targetYear) return false;
+        if (subjectName) {
+            const isOptionalSubject = DB.getStudents().some(st => st.year === targetYear && (st.optionalSubject1 === subjectName || st.optionalSubject2 === subjectName));
+            if (isOptionalSubject) {
+                return s.optionalSubject1 === subjectName || s.optionalSubject2 === subjectName;
+            }
+        }
         return true;
     });
     const records = {};
@@ -1717,12 +1834,13 @@ window.saveAdminAttendance = () => {
     students.forEach(s => {
         const selected = document.querySelector(`input[name="admin_att_${s.rollNo}"]:checked`);
         if(selected) {
-            records[s.rollNo] = selected.value;
+            const val = selected.value;
+            if(val) records[s.rollNo] = val;
         }
     });
 
-    DB.saveAttendance(date, targetYear, records);
-    showToast(`Attendance updated for ${date}`);
+    DB.saveAttendance(date, targetYear, subjectName, records);
+    showToast('Attendance updated successfully');
     document.getElementById('adminEditAttModal').classList.add('hidden');
     navigate('admin_attendance');
 };
@@ -2129,8 +2247,13 @@ function renderAdminCredentials() {
     const secondYear = users.filter(u => u.role === 'student' && u.year === '+2 2nd year');
     const otherStudents = users.filter(u => u.role === 'student' && u.year !== '+2 1st year' && u.year !== '+2 2nd year');
 
-    const renderTable = (title, list) => `
-        <h3 class="text-lg font-bold mb-4 mt-8 text-gray-800 dark:text-white">${title}</h3>
+    const renderTable = (title, list, groupId) => `
+        <div class="flex justify-between items-center mb-4 mt-8">
+            <h3 class="text-lg font-bold text-gray-800 dark:text-white">${title}</h3>
+            ${list.length > 0 ? `<button onclick="printCredentialSlips('${groupId}')" class="px-3 py-1 bg-primary text-white rounded shadow hover:bg-blue-800 transition text-sm flex items-center">
+                <i class="fas fa-print mr-2"></i> Print Slips
+            </button>` : ''}
+        </div>
         <div class="glass-card overflow-hidden">
             <div class="overflow-x-auto w-full custom-scrollbar"><table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
                 <thead class="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200">
@@ -2170,12 +2293,98 @@ function renderAdminCredentials() {
         </div>
 
         ${renderTable('Staff Credentials', staff)}
-        ${renderTable('+2 1st Year Student Credentials', firstYear)}
-        ${renderTable('+2 2nd Year Student Credentials', secondYear)}
-        ${otherStudents.length > 0 ? renderTable('Other Student Credentials', otherStudents) : ''}
+
+        <h3 class="text-lg font-bold mb-4 mt-8 text-gray-800 dark:text-white">Print Credential Slips</h3>
+        <div class="glass-card p-6 mb-6">
+            <p class="text-sm text-gray-500 mb-4 dark:text-gray-400">Generate and print formatted credential slips (10 per page) to distribute to students.</p>
+            <div class="flex flex-wrap gap-4">
+                <button onclick="printCredentialSlips('+2 1st year')" class="px-4 py-2 bg-primary text-white rounded-lg shadow hover:bg-blue-800 transition font-bold flex items-center">
+                    <i class="fas fa-print mr-2"></i> Print +2 1st Year
+                </button>
+                <button onclick="printCredentialSlips('+2 2nd year')" class="px-4 py-2 bg-primary text-white rounded-lg shadow hover:bg-blue-800 transition font-bold flex items-center">
+                    <i class="fas fa-print mr-2"></i> Print +2 2nd Year
+                </button>
+            </div>
+        </div>
+
+        <h3 class="text-lg font-bold mb-4 mt-8 text-gray-800 dark:text-white">Student Credentials Search</h3>
+        <div class="glass-card p-6 mb-6">
+            <div class="flex flex-col md:flex-row gap-4">
+                <div class="flex-1">
+                    <label class="block text-sm font-semibold mb-1 dark:text-gray-300">Target Year</label>
+                    <select id="credSearchYear" class="w-full px-3 py-2 border rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                        <option value="+2 1st year">+2 1st year</option>
+                        <option value="+2 2nd year">+2 2nd year</option>
+                    </select>
+                </div>
+                <div class="flex-1">
+                    <label class="block text-sm font-semibold mb-1 dark:text-gray-300">Roll Number</label>
+                    <input type="text" id="credSearchRoll" placeholder="Enter student roll number" class="w-full px-3 py-2 border rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                </div>
+                <div class="flex items-end">
+                    <button onclick="searchStudentCredentials()" class="w-full md:w-auto px-6 py-2 bg-primary text-white rounded-lg hover:bg-blue-800 transition flex items-center justify-center">
+                        <i class="fas fa-search mr-2"></i> Search
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="credSearchResultContainer">
+            <!-- Search results will appear here -->
+        </div>
+
     </div>
     `;
 }
+
+window.searchStudentCredentials = () => {
+    const year = document.getElementById('credSearchYear').value;
+    const roll = document.getElementById('credSearchRoll').value.trim();
+    
+    if(!roll) return showToast('Please enter a roll number');
+    
+    const users = DB.getUsers().filter(u => u.role === 'student' && u.year === year && u.id === roll);
+    const container = document.getElementById('credSearchResultContainer');
+    
+    if(users.length === 0) {
+        container.innerHTML = `<div class="glass-card p-8 text-center text-red-500">No student found with Roll Number "${roll}" in ${year}.</div>`;
+        return;
+    }
+    
+    const u = users[0];
+    container.innerHTML = `
+        <div class="glass-card overflow-hidden animate-fade-in">
+            <div class="p-4 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 font-bold text-gray-800 dark:text-white">
+                Search Result
+            </div>
+            <div class="overflow-x-auto w-full custom-scrollbar"><table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
+                <thead class="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200">
+                    <tr>
+                        <th class="px-6 py-4 font-semibold">Roll No</th>
+                        <th class="px-6 py-4 font-semibold">Name</th>
+                        <th class="px-6 py-4 font-semibold">Password</th>
+                        <th class="px-6 py-4 font-semibold text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                        <td class="px-6 py-4 font-mono">${u.id}</td>
+                        <td class="px-6 py-4 font-medium text-gray-900 dark:text-white">${u.name}</td>
+                        <td class="px-6 py-4 font-mono text-gray-900 dark:text-white">${u.password}</td>
+                        <td class="px-6 py-4 text-right whitespace-nowrap">
+                            <button onclick="resetPassword('${u._id || u.id}', '${u.year || ''}')" class="text-blue-500 hover:text-blue-700 mr-2" title="Reset Password">
+                                <i class="fas fa-redo-alt"></i> Reset
+                            </button>
+                            <button onclick="deleteSystemCredential('${u._id || u.id}', '${u.year || ''}')" class="text-red-500 hover:text-red-700" title="Delete Credential">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table></div>
+        </div>
+    `;
+};
 
 window.handleAdminPasswordChange = (e) => {
     e.preventDefault();
@@ -2323,3 +2532,215 @@ window.deleteScholarship = (id) => {
     }
 };
 
+
+
+window.printCredentialSlips = (groupId) => {
+    let users = DB.getUsers();
+    let targetUsers = [];
+    let groupTitle = "";
+
+    if (groupId === 'staff') {
+        targetUsers = users.filter(u => u.role === 'staff');
+        groupTitle = "Staff Credentials";
+    } else if (groupId === '+2 1st year' || groupId === '+2 2nd year') {
+        targetUsers = users.filter(u => u.role === 'student' && u.year === groupId);
+        groupTitle = `${groupId} Credentials`;
+    } else if (groupId === 'other') {
+        targetUsers = users.filter(u => u.role === 'student' && u.year !== '+2 1st year' && u.year !== '+2 2nd year');
+        groupTitle = "Other Students Credentials";
+    }
+
+    if (targetUsers.length === 0) {
+        showToast('No credentials found for this group.', 'error');
+        return;
+    }
+
+    const collegeInfo = DB.getCollegeInfo();
+    const collegeName = collegeInfo.name || "COLLEGE MANAGEMENT SYSTEM";
+
+    let slipsHtml = '';
+    
+    // Group into pages (10 per page)
+    const SLIPS_PER_PAGE = 10;
+    for (let i = 0; i < targetUsers.length; i += SLIPS_PER_PAGE) {
+        const pageUsers = targetUsers.slice(i, i + SLIPS_PER_PAGE);
+        
+        slipsHtml += `
+            <div class="page-container">
+                <div class="grid-container">
+                    ${pageUsers.map((u, index) => `
+                        <div class="slip">
+                            <div class="slip-header">
+                                <div class="college-name">${collegeName}</div>
+                                <div class="confidential">CONFIDENTIAL</div>
+                            </div>
+                            <div class="slip-body">
+                                <div class="info-row"><span class="info-label">Name:</span> <span class="info-value">${u.name}</span></div>
+                                <div class="info-row"><span class="info-label">User ID:</span> <span class="info-value font-mono">${u.id}</span></div>
+                                <div class="info-row"><span class="info-label">Password:</span> <span class="info-value font-mono">${u.password}</span></div>
+                                ${u.role === 'student' ? `<div class="info-row"><span class="info-label">Year/Class:</span> <span class="info-value">${u.year || 'N/A'}</span></div>` : ''}
+                            </div>
+                            <div class="slip-footer">
+                                Note: ${u.role === 'student' ? 'Students' : 'Staff'} must not share their User ID or Password with anyone. Any unauthorized use of a shared account will be the ${u.role === 'student' ? 'student’s' : 'staff’s'} responsibility.
+                            </div>
+                            <div class="scissors-icon">&#9988;</div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    const printHtml = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Print Credentials - ${groupTitle}</title>
+            <style>
+                @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+                
+                body {
+                    margin: 0;
+                    padding: 0;
+                    background: white;
+                    font-family: 'Inter', sans-serif;
+                    -webkit-print-color-adjust: exact;
+                    print-color-adjust: exact;
+                }
+                
+                .page-container {
+                    width: 210mm;
+                    height: 296mm;
+                    padding: 10mm;
+                    box-sizing: border-box;
+                    page-break-after: always;
+                    margin: 0 auto;
+                }
+                
+                .grid-container {
+                    display: grid;
+                    grid-template-columns: 1fr 1fr;
+                    grid-template-rows: repeat(5, 1fr);
+                    height: 100%;
+                    width: 100%;
+                    gap: 0;
+                    border: 1px dashed #ccc;
+                }
+                
+                .slip {
+                    border: 1px dashed #888;
+                    padding: 3mm 5mm;
+                    display: flex;
+                    flex-direction: column;
+                    justify-content: space-between;
+                    position: relative;
+                    box-sizing: border-box;
+                }
+                
+                .scissors-icon {
+                    position: absolute;
+                    bottom: -6px;
+                    right: -6px;
+                    background: white;
+                    color: #555;
+                    font-size: 14px;
+                    line-height: 1;
+                    z-index: 10;
+                    transform: rotate(-45deg);
+                }
+
+                .slip-header {
+                    text-align: center;
+                    border-bottom: 1px solid #eee;
+                    padding-bottom: 3px;
+                    margin-bottom: 4px;
+                }
+                
+                .college-name {
+                    font-weight: 700;
+                    font-size: 10pt;
+                    color: #1f2937;
+                    text-transform: uppercase;
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                }
+                
+                .confidential {
+                    font-weight: 700;
+                    font-size: 8pt;
+                    color: #dc2626;
+                    letter-spacing: 1px;
+                    margin-top: 1px;
+                }
+                
+                .slip-body {
+                    flex-grow: 1;
+                    display: flex;
+                    flex-direction: column;
+                    justify-content: center;
+                    gap: 4px;
+                }
+                
+                .info-row {
+                    font-size: 9pt;
+                    display: flex;
+                }
+                
+                .info-label {
+                    font-weight: 600;
+                    width: 75px;
+                    color: #4b5563;
+                }
+                
+                .info-value {
+                    font-weight: 700;
+                    color: #111827;
+                }
+                
+                .font-mono {
+                    font-family: monospace;
+                    font-size: 10pt;
+                    background: #f3f4f6;
+                    padding: 1px 3px;
+                    border-radius: 2px;
+                    letter-spacing: 1px;
+                }
+                
+                .slip-footer {
+                    font-size: 7pt;
+                    color: #6b7280;
+                    text-align: justify;
+                    font-style: italic;
+                    line-height: 1.1;
+                    border-top: 1px solid #eee;
+                    padding-top: 3px;
+                    margin-top: 3px;
+                }
+
+                @media print {
+                    body { margin: 0; padding: 0; }
+                    .page-container { margin: 0; border: none; box-shadow: none; }
+                }
+            </style>
+        </head>
+        <body>
+            ${slipsHtml}
+            <script>
+                window.onload = function() {
+                    setTimeout(() => {
+                        window.print();
+                        setTimeout(() => {
+                            window.close();
+                        }, 500);
+                    }, 500);
+                };
+            </script>
+        </body>
+        </html>
+    `;
+
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(printHtml);
+    printWindow.document.close();
+};

@@ -116,7 +116,7 @@ ARRAY_KEYS = [
     'users', 'students', 'staff', 'notices', 'holidays', 
     'attendance', 'exams', 'classTests', 'dcrSettings', 
     'dcrRecords', 'cashBookTransactions', 'scholarships', 'gallery',
-    'libraryCards', 'libraryBooks', 'libraryFines'
+    'libraryCards', 'libraryBooks', 'libraryFines', 'moneyReceipts'
 ]
 OBJECT_KEYS = ['collegeInfo', 'cashBookSettings', 'pendingResets']
 
@@ -160,6 +160,9 @@ def api_login():
             valid_user = {'id': user_id, 'role': 'student', 'name': 'Test Student', 'year': '+2 1st year', 'rollNo': user_id}
         
         if valid_user:
+            if valid_user.get('isSuspended'):
+                return jsonify({'success': False, 'error': 'Account suspended by Principal'}), 403
+                
             # Create JWT token
             token = jwt.encode({
                 'id': valid_user.get('id'),
@@ -241,9 +244,17 @@ def handle_update_state(payload):
                     return
                 try:
                     token_data = jwt.decode(token, app.config['SECRET_KEY'], algorithms=['HS256'])
+                    
                     if token_data.get('role') != 'admin':
-                        print("Blocked unauthorized users update (Not Admin)")
-                        return
+                        is_principal = False
+                        if token_data.get('role') == 'staff':
+                            staff_user = db['staff'].find_one({'id': token_data.get('id')})
+                            if staff_user and staff_user.get('designation') == 'Principal':
+                                is_principal = True
+                        
+                        if not is_principal:
+                            print("Blocked unauthorized users update (Not Admin or Principal)")
+                            return
                 except:
                     print("Blocked unauthorized users update (Invalid Token)")
                     return

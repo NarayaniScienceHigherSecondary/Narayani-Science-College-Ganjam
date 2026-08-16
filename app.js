@@ -456,6 +456,10 @@ function navigate(viewName, params = {}) {
             content = window.renderAdminCertificate ? window.renderAdminCertificate() : '';
             setAppContent(renderAdminLayout(content));
             break;
+        case 'admin_receipts':
+            content = window.renderAdminReceipts ? window.renderAdminReceipts() : '';
+            setAppContent(renderAdminLayout(content));
+            break;
         case 'student':
             setAppContent(renderStudentDashboard());
             break;

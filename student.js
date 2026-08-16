@@ -83,14 +83,21 @@ function renderStudentDashboard() {
     let totalClasses = 0;
     let presentClasses = 0;
     let studentAttendanceRecords = [];
+    let subjectAttendance = {};
     
     attendance.forEach(att => {
         if (!att.targetYear || att.targetYear === student?.year) {
             if (att.records && att.records[student.rollNo]) {
                 totalClasses++;
-                const status = att.records && att.records[student.rollNo];
+                const status = att.records[student.rollNo];
                 if (status === 'Present') presentClasses++;
-                studentAttendanceRecords.push({ date: att.date, status });
+                
+                const subj = att.subjectName || 'General';
+                if(!subjectAttendance[subj]) subjectAttendance[subj] = { total: 0, present: 0 };
+                subjectAttendance[subj].total++;
+                if (status === 'Present') subjectAttendance[subj].present++;
+                
+                studentAttendanceRecords.push({ date: att.date, status, subjectName: subj });
             }
         }
     });
@@ -316,11 +323,35 @@ function renderStudentDashboard() {
                     </div>
                     <p class="text-sm text-gray-600 dark:text-gray-400 mb-6 bg-gray-50 dark:bg-gray-800 p-3 rounded-lg border border-gray-100 dark:border-gray-700">${attendanceMessage}</p>
                     
+                    <h4 class="font-bold text-gray-800 dark:text-white mb-3">Subject-Wise Breakdown</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+                        ${Object.keys(subjectAttendance).length ? Object.keys(subjectAttendance).map(subj => {
+                            const data = subjectAttendance[subj];
+                            const pct = Math.round((data.present / data.total) * 100);
+                            const cColor = pct >= 75 ? 'text-green-500' : pct >= 50 ? 'text-yellow-500' : 'text-red-500';
+                            return `
+                                <div class="p-3 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm flex flex-col">
+                                    <span class="font-bold text-gray-800 dark:text-white text-sm mb-1 line-clamp-1">${subj}</span>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-xs text-gray-500">Total: ${data.total} | Present: ${data.present}</span>
+                                        <span class="font-bold ${cColor} text-sm">${pct}%</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-1.5 mt-2 dark:bg-gray-700">
+                                        <div class="bg-blue-600 h-1.5 rounded-full" style="width: ${pct}%"></div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('') : '<p class="text-gray-500 italic text-sm">No subject data available.</p>'}
+                    </div>
+
                     <h4 class="font-bold text-gray-800 dark:text-white mb-3">Recent Records</h4>
                     <div class="space-y-3">
                         ${studentAttendanceRecords.length ? studentAttendanceRecords.map(rec => `
                             <div class="flex justify-between items-center text-sm p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
-                                <span class="font-medium text-gray-700 dark:text-gray-300"><i class="far fa-calendar-alt text-gray-400 mr-2"></i>${rec.date}</span>
+                                <span class="font-medium text-gray-700 dark:text-gray-300 flex flex-col">
+                                    <span><i class="far fa-calendar-alt text-gray-400 mr-2"></i>${rec.date}</span>
+                                    <span class="text-xs text-primary mt-1">${rec.subjectName}</span>
+                                </span>
                                 <span class="font-bold px-2 py-1 rounded-md text-xs ${rec.status === 'Present' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : rec.status === 'Absent' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'}">${rec.status}</span>
                             </div>
                         `).join('') : '<p class="text-gray-500 italic text-center py-4">No records found.</p>'}
