@@ -1400,7 +1400,6 @@ function handleAddNotice(e) {
             navigate('admin_notices');
         }
     };
-
     if (attachmentInput && attachmentInput.files && attachmentInput.files[0]) {
         const file = attachmentInput.files[0];
         if (file.size > 1048576) {
@@ -2744,3 +2743,4 @@ window.printCredentialSlips = (groupId) => {
     printWindow.document.write(printHtml);
     printWindow.document.close();
 };
+
