@@ -25,10 +25,17 @@ function renderAdminSeating() {
                     </div>
                     <div>
                         <label class="block text-sm font-medium mb-1">Target Year / Batch</label>
-                        <select id="seat_targetYear" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white" required>
+                        <select id="seat_targetYear" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white" required onchange="if(typeof toggleArrangementStrategy === 'function') toggleArrangementStrategy(this.value)">
                             <option value="">Select Year</option>
                             <option value="+2 1st year">+2 1st year</option>
                             <option value="+2 2nd year">+2 2nd year</option>
+                        </select>
+                    </div>
+                    <div id="arrangement_strategy_container" class="hidden">
+                        <label class="block text-sm font-medium mb-1">Arrangement Strategy</label>
+                        <select id="seat_arrangementStrategy" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                            <option value="council">Council Roll Number Wise</option>
+                            <option value="class">Class Roll Number Wise</option>
                         </select>
                     </div>
                     <div>
@@ -333,6 +340,8 @@ window.handleSeatingSetupSubmit = (e) => {
     
     const examType = document.getElementById('seat_examType').value;
     const targetYear = document.getElementById('seat_targetYear').value;
+    const arrangementStrategyElement = document.getElementById('seat_arrangementStrategy');
+    const arrangementStrategy = arrangementStrategyElement ? arrangementStrategyElement.value : 'council';
     const totalHalls = parseInt(document.getElementById('seat_totalHalls').value);
     const totalDays = parseInt(document.getElementById('seat_totalDays').value);
     
@@ -349,14 +358,24 @@ window.handleSeatingSetupSubmit = (e) => {
         halls.push({ id: i, name, benches, perBench, capacity });
     }
     
-    const allStudents = DB.getStudents().filter(s => s.year === targetYear);
+    const rawStudents = DB.getStudents().filter(s => s.year === targetYear);
+    const allStudents = [];
+    const seen = new Set();
+    rawStudents.forEach(s => {
+        const key = (s.rollNo || '') + '_' + (s.year || '');
+        if (!seen.has(key)) {
+            seen.add(key);
+            allStudents.push(s);
+        }
+    });
 
     
     const validStudents = [];
     const missingRollStudents = [];
     
     allStudents.forEach(s => {
-        const rollToUse = targetYear === '+2 2nd year' ? s.councilRollNo : s.rollNo;
+        const useCouncil = targetYear === '+2 2nd year' && arrangementStrategy === 'council';
+        const rollToUse = useCouncil ? s.councilRollNo : s.rollNo;
         if (rollToUse && String(rollToUse).trim() !== '') {
             validStudents.push({ ...s, sortRoll: String(rollToUse) });
         } else {
@@ -570,7 +589,7 @@ function renderSeatingChartUI() {
                 
                 for (let benchIndex = 0; benchIndex < room.benches.length; benchIndex++) {
                     const student = room.benches[benchIndex][colIndex];
-                    const rollToPrint = student ? (currentSeatingData.targetYear === '+2 2nd year' ? student.councilRollNo : student.rollNo) : null;
+                    const rollToPrint = student ? (student.sortRoll || (currentSeatingData.targetYear === '+2 2nd year' ? student.councilRollNo : student.rollNo)) : null;
                     
                     if (student) {
                         html += `
@@ -624,7 +643,7 @@ function renderSeatingChartUI() {
                 
                 for (let benchIndex = 0; benchIndex < room.benches.length; benchIndex++) {
                     const student = room.benches[benchIndex][colIndex];
-                    const rollToPrint = student ? (currentSeatingData.targetYear === '+2 2nd year' ? student.councilRollNo : student.rollNo) : null;
+                    const rollToPrint = student ? (student.sortRoll || (currentSeatingData.targetYear === '+2 2nd year' ? student.councilRollNo : student.rollNo)) : null;
                     
                     if (student) {
                         studentHtml += `
@@ -784,3 +803,13 @@ function generateDutyChart(examType, targetYear, examDays, halls, superintendent
     container.innerHTML = html;
     container.classList.remove('hidden');
 }
+
+window.toggleArrangementStrategy = (val) => {
+    const container = document.getElementById('arrangement_strategy_container');
+    if (!container) return;
+    if (val === '+2 2nd year') {
+        container.classList.remove('hidden');
+    } else {
+        container.classList.add('hidden');
+    }
+};

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<body>
+<div id="app-content"></div>
+<script>
+    // Mock global variables
+    window.currentUser = { id: 'LIB_123', role: 'staff', designation: 'Librarian' };
+    window.DB = {
+        getMessages: () => [],
+        getStaff: () => [{id: 'LIB_123', designation: 'Librarian'}],
+        getLibraryBooks: () => [],
+        getStudents: () => [],
+        getLibraryCards: () => []
+    };
+    window.currentLibrarianView = 'inbox';
+</script>
+<script src="data.js"></script>
+<script src="staff.js"></script>
+<script src="librarian.js"></script>
+<script>
+    try {
+        console.log("Rendering librarian dashboard...");
+        document.getElementById('app-content').innerHTML = window.renderLibrarianDashboard();
+        console.log("Render successful!");
+    } catch (e) {
+        console.error("Error during render:", e.stack);
+    }
+</script>
+</body>
+</html>

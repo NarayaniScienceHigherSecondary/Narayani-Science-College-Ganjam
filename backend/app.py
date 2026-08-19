@@ -116,12 +116,25 @@ ARRAY_KEYS = [
     'users', 'students', 'staff', 'notices', 'holidays', 
     'attendance', 'exams', 'classTests', 'dcrSettings', 
     'dcrRecords', 'cashBookTransactions', 'scholarships', 'gallery',
-    'libraryCards', 'libraryBooks', 'libraryFines', 'moneyReceipts'
+    'libraryCards', 'libraryBooks', 'libraryFines', 'moneyReceipts',
+    'messages'
 ]
 OBJECT_KEYS = ['collegeInfo', 'cashBookSettings', 'pendingResets']
 
-
-
+@app.route('/health', methods=['GET'])
+def health_check():
+    db_status = 'disconnected'
+    if db is not None:
+        try:
+            db.command('ping')
+            db_status = 'connected'
+        except Exception:
+            db_status = 'error'
+    return jsonify({
+        'status': 'healthy',
+        'database': db_status,
+        'timestamp': time.time()
+    }), 200
 
 @app.route('/api/login', methods=['POST'])
 def api_login():

@@ -4,7 +4,47 @@
 window.currentStaffView = window.currentStaffView || 'dashboard';
 
 window.navigateStaff = (view) => {
+    if (currentUser && currentUser.designation === 'Librarian' && window.currentViewName === 'librarian') {
+        window.currentLibrarianView = view;
+        navigate('librarian');
+        return;
+    }
+
+    const previousView = window.currentStaffView;
     window.currentStaffView = view;
+    
+    if (view === 'inbox' && previousView !== 'inbox') {
+        const appElement = document.getElementById('app-content');
+        if (appElement) {
+            const cInfo = typeof DB !== 'undefined' ? DB.getCollegeInfo() : {};
+            appElement.innerHTML = `
+                <div class="flex flex-col items-center justify-center h-[100dvh] bg-gray-50 dark:bg-gray-950 w-full animate-fade-in">
+                    <div class="flex flex-col items-center space-y-6">
+                        <div class="w-24 h-24 bg-white rounded-2xl shadow-xl flex items-center justify-center border border-gray-100 p-2 animate-pulse overflow-hidden">
+                            ${cInfo.logoUrl ? `<img src="${cInfo.logoUrl}" class="w-full h-full object-contain">` : `<div class="w-full h-full bg-primary rounded-xl flex items-center justify-center text-white text-3xl font-bold"><i class="fas fa-university"></i></div>`}
+                        </div>
+                        <h2 class="text-3xl font-extrabold text-gray-800 dark:text-white tracking-tight text-center">${cInfo.name || 'Narayani Science'}</h2>
+                        <div class="w-48 h-1 bg-gray-200 dark:bg-gray-800 rounded-full overflow-hidden mt-4">
+                            <div class="h-full bg-primary animate-progress-bar rounded-full"></div>
+                        </div>
+                        <p class="text-gray-500 font-medium tracking-wide mt-2">Loading Staff Inbox...</p>
+                    </div>
+                    <style>
+                        @keyframes progress-bar { 0% { width: 0%; } 50% { width: 70%; } 100% { width: 100%; } }
+                        .animate-progress-bar { animation: progress-bar 1.5s ease-out forwards; }
+                    </style>
+                </div>
+            `;
+            setTimeout(() => {
+                if (window.currentViewName === 'staff') {
+                    if (typeof setAppContent === 'function') setAppContent(renderStaffDashboard());
+                    else appElement.innerHTML = renderStaffDashboard();
+                }
+            }, 1500);
+            return;
+        }
+    }
+    
     if (window.currentViewName === 'staff') {
         if (typeof setAppContent === 'function') {
             setAppContent(renderStaffDashboard());
@@ -32,10 +72,14 @@ function renderStaffDashboard() {
     const isPeon = staff && ((staff.post && staff.post.toLowerCase().includes('peon')) || (staff.designation && staff.designation.toLowerCase().includes('peon')));
     const isPrincipal = staff && staff.designation === 'Principal';
 
+    const unreadCount = DB.getMessages().filter(m => m.recipientId === currentUser.id && !m.isRead).length;
+    const inboxBadge = unreadCount > 0 ? `<span class="ml-auto bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">${unreadCount}</span>` : '';
+
     // Build Sidebar HTML
     const navItems = [
         { id: 'dashboard', icon: 'fa-tachometer-alt', label: 'Dashboard', condition: true },
         { id: 'profile', icon: 'fa-user', label: 'My Profile', condition: true },
+        { id: 'inbox', icon: 'fa-envelope', label: `Inbox ${inboxBadge}`, condition: true },
         { id: 'attendance', icon: 'fa-clipboard-check', label: 'Attendance', condition: isTeaching },
         { id: 'tests', icon: 'fa-file-alt', label: 'Class Tests', condition: isTeaching },
         { id: 'notices', icon: 'fa-bullhorn', label: 'Notices', condition: true },
@@ -122,15 +166,16 @@ function renderStaffDashboard() {
         </div>
         
         <!-- Modals are kept outside the main layout flow -->
-        ${renderStaffModals(isTeaching, isPrincipal)}
+        ${window.renderStaffModals(isTeaching, isPrincipal)}
     `;
 }
 
 function renderStaffContent(staff, isTeaching, isPeon, isPrincipal) {
     switch(window.currentStaffView) {
         case 'dashboard': return renderStaffDashboardHome(staff, isTeaching, isPeon);
-        case 'profile': return renderStaffProfile(staff);
-        case 'notices': return renderStaffNotices();
+        case 'profile': return window.renderStaffProfile(staff);
+        case 'inbox': return window.renderStaffInbox();
+        case 'notices': return renderStaffNotices(isTeaching);
         case 'attendance': return renderStaffAttendance(isTeaching);
         case 'tests': return renderStaffTests(isTeaching);
         case 'principal': return renderStaffPrincipalPowers(isPrincipal);
@@ -203,7 +248,7 @@ function renderStaffDashboardHome(staff, isTeaching, isPeon) {
     `;
 }
 
-function renderStaffProfile(staff) {
+window.renderStaffProfile = function(staff) {
     return `
         <h2 class="text-2xl font-bold text-gray-800 dark:text-white mb-6">Staff Profile</h2>
         <div class="glass-card overflow-hidden">
@@ -245,27 +290,162 @@ function renderStaffProfile(staff) {
                         <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Email</h3>
                         <p class="font-medium text-gray-900 dark:text-white text-lg">${staff.email || '-'}</p>
                     </div>
+                    </div>
                 </div>
             </div>
         </div>
     `;
 }
 
-function renderStaffNotices() {
+window.setInboxTab = (tab) => {
+    window.currentInboxTab = tab;
+    navigateStaff('inbox');
+};
+
+window.toggleStarMsg = (id) => { DB.toggleStarMessage(id); navigateStaff('inbox'); };
+window.archiveMsg = (id) => { DB.archiveMessage(id); navigateStaff('inbox'); };
+window.deleteMsg = (id) => { DB.deleteMessage(id); navigateStaff('inbox'); };
+
+window.renderStaffInbox = function() {
+    window.currentInboxTab = window.currentInboxTab || 'inbox';
+    let messages = [];
+    
+    if (window.currentInboxTab === 'inbox') {
+        messages = DB.getMessages().filter(m => m.recipientId === currentUser.id && !m.isArchived && !m.deletedByRecipient && !m.isDeleted);
+    } else if (window.currentInboxTab === 'sent') {
+        let sentMsgs = DB.getMessages().filter(m => m.senderId === currentUser.id && !m.deletedBySender && !m.isDeleted);
+        const uniqueBroadcasts = new Set();
+        messages = sentMsgs.filter(m => {
+            if (m.broadcastId) {
+                if (uniqueBroadcasts.has(m.broadcastId)) return false;
+                uniqueBroadcasts.add(m.broadcastId);
+                m.isBroadcast = true;
+                return true;
+            }
+            return true;
+        });
+    } else if (window.currentInboxTab === 'starred') {
+        messages = DB.getMessages().filter(m => 
+            (m.recipientId === currentUser.id && m.isStarred && !m.deletedByRecipient && !m.isDeleted) || 
+            (m.senderId === currentUser.id && m.isStarred && !m.deletedBySender && !m.isDeleted)
+        );
+        const uniqueBroadcasts = new Set();
+        messages = messages.filter(m => {
+            if (m.senderId === currentUser.id && m.broadcastId) {
+                if (uniqueBroadcasts.has(m.broadcastId)) return false;
+                uniqueBroadcasts.add(m.broadcastId);
+                m.isBroadcast = true;
+                return true;
+            }
+            return true;
+        });
+    } else if (window.currentInboxTab === 'archive') {
+        messages = DB.getMessages().filter(m => m.recipientId === currentUser.id && m.isArchived && !m.deletedByRecipient && !m.isDeleted);
+    }
+    
+    messages = messages.sort((a,b) => b.timestamp - a.timestamp);
+    
+    return `
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold text-gray-800 dark:text-white"><i class="fas fa-inbox mr-2"></i>Inbox</h2>
+            <button onclick="openComposeModal()" class="px-4 py-2 bg-primary text-white font-bold rounded-lg hover:bg-blue-800 transition shadow-sm">
+                <i class="fas fa-pen mr-2"></i> Compose
+            </button>
+        </div>
+
+        <div class="flex space-x-1 bg-gray-200 dark:bg-gray-800 p-1 rounded-lg mb-6 w-max">
+            <button onclick="setInboxTab('inbox')" class="px-4 py-2 rounded-md font-medium text-sm transition ${window.currentInboxTab === 'inbox' ? 'bg-white dark:bg-gray-700 shadow-sm text-primary' : 'text-gray-600 dark:text-gray-400 hover:text-gray-800'}">
+                <i class="fas fa-inbox mr-1"></i> Inbox
+            </button>
+            <button onclick="setInboxTab('sent')" class="px-4 py-2 rounded-md font-medium text-sm transition ${window.currentInboxTab === 'sent' ? 'bg-white dark:bg-gray-700 shadow-sm text-primary' : 'text-gray-600 dark:text-gray-400 hover:text-gray-800'}">
+                <i class="fas fa-paper-plane mr-1"></i> Sent
+            </button>
+            <button onclick="setInboxTab('starred')" class="px-4 py-2 rounded-md font-medium text-sm transition ${window.currentInboxTab === 'starred' ? 'bg-white dark:bg-gray-700 shadow-sm text-primary' : 'text-gray-600 dark:text-gray-400 hover:text-gray-800'}">
+                <i class="fas fa-star mr-1"></i> Starred
+            </button>
+            <button onclick="setInboxTab('archive')" class="px-4 py-2 rounded-md font-medium text-sm transition ${window.currentInboxTab === 'archive' ? 'bg-white dark:bg-gray-700 shadow-sm text-primary' : 'text-gray-600 dark:text-gray-400 hover:text-gray-800'}">
+                <i class="fas fa-archive mr-1"></i> Archive
+            </button>
+        </div>
+        
+        <div class="glass-card overflow-hidden">
+            ${messages.length === 0 ? '<div class="p-8 text-center text-gray-500">No messages found.</div>' : `
+                <div class="divide-y divide-gray-200 dark:divide-gray-700">
+                    ${messages.map(msg => {
+                        const isSender = msg.senderId === currentUser.id;
+                        const otherPersonId = isSender ? msg.recipientId : msg.senderId;
+                        const otherPerson = DB.getStaff().find(s => s.id === otherPersonId);
+                        const otherPersonName = msg.isBroadcast ? 'All Staff (Broadcast)' : (otherPerson ? (otherPerson.name || 'Unknown Staff') : (isSender ? 'Unknown Recipient' : 'Unknown Staff'));
+                        const isUnread = !isSender && !msg.isRead;
+                        return `
+                            <div class="p-4 flex flex-col md:flex-row gap-4 items-start md:items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-800 transition ${isUnread ? 'bg-blue-50/30 dark:bg-blue-900/10' : ''}">
+                                <div class="flex items-center gap-3 flex-1 cursor-pointer" onclick="openReadMessageModal('${msg.id}')">
+                                    <div class="w-10 h-10 rounded-full bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center text-indigo-600 dark:text-indigo-400 font-bold">
+                                        ${otherPersonName ? otherPersonName.charAt(0) : '?'}
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold ${isUnread ? 'text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-300'}">
+                                            ${isSender ? '<span class="text-gray-500 font-normal">To:</span> ' : ''}${otherPersonName || 'Unknown'}
+                                        </h4>
+                                        <p class="text-sm text-gray-500 line-clamp-1">${msg.subject || 'No Subject'}</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-3 md:gap-4 w-full md:w-auto justify-between md:justify-end">
+                                    ${msg.attachmentName ? `<span class="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-gray-600 dark:text-gray-400 flex items-center"><i class="fas fa-paperclip mr-1"></i> Attachment</span>` : ''}
+                                    <span class="text-xs text-gray-400 whitespace-nowrap">${new Date(msg.timestamp).toLocaleString()}</span>
+                                    
+                                    <div class="flex items-center gap-2 z-10">
+                                        <button onclick="event.stopPropagation(); window.toggleStarMsg('${msg.id}')" class="${msg.isStarred ? 'text-yellow-500' : 'text-gray-400 hover:text-yellow-500'} transition p-1" title="Star">
+                                            <i class="fas fa-star"></i>
+                                        </button>
+                                        <button onclick="event.stopPropagation(); window.archiveMsg('${msg.id}')" class="text-gray-400 hover:text-primary transition p-1" title="Archive">
+                                            <i class="fas fa-archive"></i>
+                                        </button>
+                                        <button onclick="event.stopPropagation(); window.deleteMsg('${msg.id}')" class="text-gray-400 hover:text-red-500 transition p-1" title="Delete">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                    ${isUnread ? '<div class="w-2.5 h-2.5 bg-blue-500 rounded-full ml-2"></div>' : '<div class="w-2.5 h-2.5 ml-2"></div>'}
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `}
+        </div>
+    `;
+}
+
+function renderStaffNotices(isTeaching) {
     const notices = DB.getNotices();
     return `
-        <h2 class="text-2xl font-bold text-gray-800 dark:text-white mb-6">College Notices</h2>
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold text-gray-800 dark:text-white">College Notices</h2>
+            ${isTeaching ? `
+            <button onclick="document.getElementById('addNoticeModal').classList.remove('hidden')" class="px-4 py-2 bg-primary text-white font-bold rounded-lg hover:bg-blue-800 transition shadow-sm">
+                <i class="fas fa-plus mr-2"></i> Publish Notice
+            </button>
+            ` : ''}
+        </div>
         <div class="glass-card p-6">
             <div class="space-y-4">
                 ${notices.length ? notices.map(n => {
                     const isNew = n.createdAt && (Date.now() - new Date(n.createdAt).getTime() <= 48 * 60 * 60 * 1000);
+                    const isOwnNotice = n.authorId === currentUser.id;
                     return `
-                <div onclick="openPublicNoticeModal('${n.id}')" class="cursor-pointer p-4 rounded-lg bg-gray-50 dark:bg-gray-800 border-l-4 border-primary hover:bg-gray-100 dark:hover:bg-gray-700 transition">
-                    <h4 class="font-semibold text-gray-800 dark:text-white mb-1">
-                        ${n.title}
-                        ${isNew ? '<span class="bg-red-500 text-white text-[10px] uppercase font-bold px-1.5 py-0.5 rounded ml-2 animate-pulse shadow-sm inline-block transform -translate-y-0.5">New</span>' : ''}
-                    </h4>
-                    <span class="text-xs text-gray-500">${n.date}</span>
+                <div class="relative group p-4 rounded-lg bg-gray-50 dark:bg-gray-800 border-l-4 border-primary hover:bg-gray-100 dark:hover:bg-gray-700 transition">
+                    <div onclick="openPublicNoticeModal('${n.id}')" class="cursor-pointer pr-8">
+                        <h4 class="font-semibold text-gray-800 dark:text-white mb-1">
+                            ${n.title}
+                            ${isNew ? '<span class="bg-red-500 text-white text-[10px] uppercase font-bold px-1.5 py-0.5 rounded ml-2 animate-pulse shadow-sm inline-block transform -translate-y-0.5">New</span>' : ''}
+                        </h4>
+                        <span class="text-xs text-gray-500">${n.date}</span>
+                    </div>
+                    ${isOwnNotice ? `
+                    <button onclick="event.stopPropagation(); handleDeleteNotice('${n.id}')" class="absolute top-4 right-4 text-gray-400 hover:text-red-500 transition opacity-0 group-hover:opacity-100" title="Delete Notice">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                    ` : ''}
                 </div>
             `}).join('') : '<p class="text-gray-500">No notices available.</p>'}
             </div>
@@ -378,9 +558,132 @@ function renderStaffPrincipalPowers(isPrincipal) {
 // MODALS & HELPER LOGIC (Preserved exactly as original)
 // ------------------------------------------------------------------------------------------
 
-function renderStaffModals(isTeaching, isPrincipal) {
-    if (!isTeaching) return '';
-    return `
+window.renderStaffModals = function(isTeaching, isPrincipal) {
+    let modalsHTML = `
+        <!-- Compose Message Modal -->
+        <div id="composeModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center animate-fade-in p-4">
+            <div class="bg-white dark:bg-gray-800 rounded-xl max-w-2xl w-full shadow-2xl flex flex-col overflow-hidden">
+                <div class="px-6 py-4 border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-900 flex justify-between items-center">
+                    <h3 class="text-lg font-bold text-gray-800 dark:text-white">New Message</h3>
+                    <button onclick="document.getElementById('composeModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"><i class="fas fa-times text-xl"></i></button>
+                </div>
+                <div class="p-6 flex flex-col gap-4">
+                    <div id="staffRecipientWrapper">
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">To (Staff Member)</label>
+                        <select id="composeRecipientStaff" class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                            <option value="" disabled selected>Select Staff...</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Subject</label>
+                        <input type="text" id="composeSubject" class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Message Subject">
+                    </div>
+                    <div>
+                        <textarea id="composeBody" rows="6" class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Write your message here..."></textarea>
+                    </div>
+                    <div class="flex items-center justify-between mt-2">
+                        <div class="flex items-center space-x-2">
+                            <label class="cursor-pointer text-gray-500 hover:text-primary transition flex items-center gap-2 px-3 py-2 border border-dashed border-gray-300 dark:border-gray-600 rounded-lg">
+                                <i class="fas fa-paperclip"></i>
+                                <span class="text-sm font-medium" id="composeAttachmentLabel">Attach File (PDF/DOC)</span>
+                                <input type="file" id="composeAttachment" accept=".pdf,.doc,.docx" class="hidden" onchange="document.getElementById('composeAttachmentLabel').innerText = this.files[0] ? this.files[0].name : 'Attach File (PDF/DOC)'">
+                            </label>
+                        </div>
+                        <button onclick="submitComposeMessage()" class="px-6 py-2 bg-primary text-white font-bold rounded-lg hover:bg-blue-800 transition shadow-md flex items-center gap-2">
+                            <i class="fas fa-paper-plane"></i> Send
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Read Message Modal -->
+        <div id="readMessageModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center animate-fade-in p-4">
+            <div class="bg-white dark:bg-gray-800 rounded-xl max-w-2xl w-full shadow-2xl flex flex-col overflow-hidden max-h-[90vh]">
+                <div class="px-6 py-4 border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-900 flex justify-between items-center">
+                    <h3 class="text-lg font-bold text-gray-800 dark:text-white" id="readSubject">Subject</h3>
+                    <div class="flex items-center gap-3">
+                        <button onclick="document.getElementById('readMessageModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"><i class="fas fa-times text-xl"></i></button>
+                    </div>
+                </div>
+                <div class="p-6 overflow-y-auto">
+                    <div class="flex items-center justify-between mb-6 pb-4 border-b dark:border-gray-700">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-full bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center text-indigo-600 dark:text-indigo-400 font-bold text-xl" id="readSenderAvatar">A</div>
+                            <div>
+                                <h4 class="font-bold text-gray-900 dark:text-white" id="readSenderName">Sender Name</h4>
+                                <p class="text-xs text-gray-500" id="readDate">Date</p>
+                            </div>
+                        </div>
+                        <button id="replyMessageBtn" class="px-4 py-2 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 font-bold rounded-lg hover:bg-indigo-100 dark:hover:bg-indigo-800 transition">
+                            <i class="fas fa-reply mr-2"></i> Reply
+                        </button>
+                    </div>
+                    <div class="text-gray-700 dark:text-gray-300 whitespace-pre-wrap font-medium leading-relaxed mb-8" id="readBody">
+                        Message Body
+                    </div>
+                    
+                    <div id="readSignature" class="mt-8 pt-6 border-t border-dashed dark:border-gray-700 hidden">
+                        <div class="flex items-center gap-4 opacity-80">
+                            <div id="sigLogoContainer" class="w-12 h-12 rounded bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-gray-400 text-2xl overflow-hidden">
+                                <i class="fas fa-university"></i>
+                            </div>
+                            <div>
+                                <h5 class="font-bold text-gray-800 dark:text-gray-200" id="sigName">Name</h5>
+                                <p class="text-xs text-gray-500 font-medium" id="sigDesig">Designation</p>
+                                <p class="text-xs text-gray-500 mt-1"><i class="fas fa-phone-alt mr-1"></i> <span id="sigPhone">Phone</span></p>
+                                <p class="text-xs text-primary mt-1 font-bold" id="sigCollegeName">Narayani Science Higher Secondary School</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="readAttachmentContainer" class="mt-6 hidden">
+                        <div class="inline-flex items-center gap-3 px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg">
+                            <div class="w-10 h-10 bg-red-100 text-red-500 rounded-lg flex items-center justify-center text-xl"><i class="fas fa-file-pdf"></i></div>
+                            <div>
+                                <p class="text-sm font-bold text-gray-800 dark:text-gray-200" id="readAttachmentName">filename.pdf</p>
+                                <p class="text-xs text-gray-500">Document attached</p>
+                            </div>
+                            <button class="ml-4 p-2 text-primary hover:bg-blue-50 dark:hover:bg-gray-800 rounded-full transition" onclick="showToast('Attachment download simulated successfully.')"><i class="fas fa-download"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    if (isTeaching) {
+        modalsHTML += `
+        <!-- Create Notice Modal -->
+        <div id="addNoticeModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center animate-fade-in p-4">
+            <div class="bg-white dark:bg-gray-800 rounded-xl max-w-lg w-full shadow-2xl flex flex-col overflow-hidden">
+                <div class="px-6 py-4 border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-900 flex justify-between items-center">
+                    <h3 class="text-lg font-bold text-gray-800 dark:text-white">Publish Notice</h3>
+                    <button type="button" onclick="document.getElementById('addNoticeModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"><i class="fas fa-times text-xl"></i></button>
+                </div>
+                <form onsubmit="handleAddNotice(event)" class="p-6">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1 dark:text-gray-300">Notice Title</label>
+                            <input type="text" id="noticeTitle" required class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-primary focus:border-primary">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1 dark:text-gray-300">Content</label>
+                            <textarea id="noticeContent" required rows="4" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-primary focus:border-primary"></textarea>
+                        </div>
+                        <div class="flex items-center hidden">
+                            <input type="checkbox" id="noticePinned" class="mr-2 text-primary">
+                            <label class="text-sm font-medium dark:text-gray-300">Pin this notice to top</label>
+                        </div>
+                    </div>
+                    <div class="mt-6 flex justify-end space-x-3">
+                        <button type="button" onclick="document.getElementById('addNoticeModal').classList.add('hidden')" class="px-4 py-2 text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700 rounded-lg transition font-medium">Cancel</button>
+                        <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-blue-800 transition font-bold shadow-md">Publish Notice</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
         <!-- Mark Attendance Modal -->
         <div id="attendanceModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center animate-fade-in">
             <div class="bg-white dark:bg-gray-800 rounded-xl p-8 max-w-4xl w-full shadow-2xl max-h-[90vh] flex flex-col">
@@ -414,7 +717,7 @@ function renderStaffModals(isTeaching, isPrincipal) {
                                 </label>
                             </div>
                         </div>
-                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3" id="attStudentsGrid">
+                        <div class="flex flex-col gap-3" id="attStudentsGrid">
                             <!-- Injected by JS -->
                         </div>
                     </div>
@@ -486,9 +789,173 @@ function renderStaffModals(isTeaching, isPrincipal) {
             </div>
         </div>
     `;
+    }
+
+    return modalsHTML;
 }
 
-// Logic implementations
+
+
+// ------------------------------------------------------------------------------------------
+// INBOX LOGIC
+// ------------------------------------------------------------------------------------------
+
+window.openComposeModal = () => {
+    document.getElementById('composeModal').classList.remove('hidden');
+    document.getElementById('composeSubject').value = '';
+    document.getElementById('composeBody').value = '';
+    document.getElementById('composeAttachment').value = '';
+    document.getElementById('composeAttachmentLabel').innerText = 'Attach File (PDF/DOC)';
+    
+    const staffSelect = document.getElementById('composeRecipientStaff');
+    const allStaff = DB.getStaff().filter(s => s.id !== currentUser.id);
+    
+    let staffSelectHTML = '<option value="" disabled selected>Select Staff...</option>';
+    const myStaffRecord = DB.getStaff().find(s => s.id === currentUser.id);
+    const isPrincipal = myStaffRecord && myStaffRecord.designation === 'Principal';
+    
+    if (isPrincipal) {
+        staffSelectHTML += '<option value="all_staff" class="font-bold text-primary">All Staff (Broadcast)</option>';
+    }
+    staffSelectHTML += allStaff.map(s => `<option value="${s.id}">${s.name} (${s.designation || s.type})</option>`).join('');
+    
+    staffSelect.innerHTML = staffSelectHTML;
+};
+
+window.submitComposeMessage = () => {
+    const recipientId = document.getElementById('composeRecipientStaff').value;
+    const subject = document.getElementById('composeSubject').value.trim();
+    const body = document.getElementById('composeBody').value.trim();
+    const fileInput = document.getElementById('composeAttachment');
+    
+    if(!recipientId) return showToast('Please select a valid recipient');
+    if(!body) return showToast('Please enter a message body');
+
+    let recipients = [recipientId];
+    if (recipientId === 'all_staff') {
+        recipients = DB.getStaff().filter(s => s.id !== currentUser.id).map(s => s.id);
+    }
+    
+    const broadcastId = recipientId === 'all_staff' ? Date.now().toString() : null;
+
+    recipients.forEach(recId => {
+        const msg = {
+            id: 'MSG_' + Date.now() + Math.random().toString(36).substr(2, 5),
+            senderId: currentUser.id,
+            recipientId: recId,
+            subject,
+            body,
+            timestamp: Date.now(),
+            isRead: false,
+            attachmentName: fileInput.files[0] ? fileInput.files[0].name : null,
+            broadcastId
+        };
+        DB.addMessage(msg);
+    });
+
+    document.getElementById('composeModal').classList.add('hidden');
+    showToast('Message sent successfully!');
+    if(window.currentStaffView === 'inbox') navigateStaff('inbox');
+};
+
+window.openReadMessageModal = (msgId) => {
+    const msg = DB.getMessages().find(m => m.id === msgId);
+    if(!msg) return;
+
+    if (!msg.isRead && msg.recipientId === currentUser.id) {
+        DB.markMessageRead(msgId);
+        setTimeout(() => { if(window.currentStaffView === 'inbox') navigateStaff('inbox'); }, 100);
+    }
+
+    const sender = DB.getStaff().find(s => s.id === msg.senderId);
+    const senderName = sender ? (sender.name || 'Unknown Staff') : 'Unknown Staff';
+
+    document.getElementById('readSubject').innerText = msg.subject || 'No Subject';
+    document.getElementById('readSenderAvatar').innerText = senderName ? senderName.charAt(0) : '?';
+    document.getElementById('readSenderName').innerText = senderName;
+    document.getElementById('readDate').innerText = new Date(msg.timestamp).toLocaleString();
+    document.getElementById('readBody').innerText = msg.body;
+
+    if (sender) {
+        document.getElementById('readSignature').classList.remove('hidden');
+        document.getElementById('sigName').innerText = sender.name;
+        document.getElementById('sigDesig').innerText = sender.designation || sender.type;
+        document.getElementById('sigPhone').innerText = sender.mobile || 'No phone provided';
+        
+        const cInfo = typeof DB !== 'undefined' ? DB.getCollegeInfo() : {};
+        document.getElementById('sigCollegeName').innerText = cInfo.name || 'Narayani Science Higher Secondary School';
+        if (cInfo.logoUrl) {
+            document.getElementById('sigLogoContainer').innerHTML = `<img src="${cInfo.logoUrl}" class="w-full h-full object-contain">`;
+        } else {
+            document.getElementById('sigLogoContainer').innerHTML = `<i class="fas fa-university"></i>`;
+        }
+    } else {
+        document.getElementById('readSignature').classList.add('hidden');
+    }
+
+    const replyBtn = document.getElementById('replyMessageBtn');
+    if (msg.senderId !== currentUser.id) {
+        replyBtn.classList.remove('hidden');
+        replyBtn.onclick = () => {
+            document.getElementById('readMessageModal').classList.add('hidden');
+            openComposeModal();
+            document.getElementById('composeRecipientStaff').value = msg.senderId;
+            document.getElementById('composeSubject').value = msg.subject.startsWith('Re:') ? msg.subject : 'Re: ' + msg.subject;
+        };
+    } else {
+        replyBtn.classList.add('hidden');
+    }
+
+    const attachmentContainer = document.getElementById('readAttachmentContainer');
+    if (msg.attachmentName) {
+        document.getElementById('readAttachmentName').innerText = msg.attachmentName;
+        attachmentContainer.classList.remove('hidden');
+    } else {
+        attachmentContainer.classList.add('hidden');
+    }
+
+    document.getElementById('readMessageModal').classList.remove('hidden');
+};
+
+// ------------------------------------------------------------------------------------------
+// NOTICES LOGIC
+// ------------------------------------------------------------------------------------------
+
+window.handleAddNotice = (e) => {
+    e.preventDefault();
+    const title = document.getElementById('noticeTitle').value.trim();
+    const content = document.getElementById('noticeContent').value.trim();
+    
+    if(!title || !content) {
+        showToast('Please fill all required fields', 'error');
+        return;
+    }
+    
+    const notice = {
+        title,
+        content,
+        date: new Date().toLocaleDateString(),
+        pinned: false,
+        author: currentUser.name || 'Staff',
+        authorId: currentUser.id
+    };
+    
+    DB.addNotice(notice);
+    showToast('Notice published successfully!');
+    document.getElementById('addNoticeModal').classList.add('hidden');
+    navigateStaff('notices');
+};
+
+window.handleDeleteNotice = (id) => {
+    if(confirm('Are you sure you want to delete this notice?')) {
+        DB.deleteNotice(id);
+        showToast('Notice deleted successfully.');
+        navigateStaff('notices');
+    }
+};
+
+// ------------------------------------------------------------------------------------------
+// ATTENDANCE & TEST LOGIC
 
 window.generateAttendanceList = () => {
     const year = document.getElementById('attTargetYear').value;
@@ -497,10 +964,10 @@ window.generateAttendanceList = () => {
     if(!subject) return showToast('Please select a subject');
 
     const today = new Date().toISOString().split('T')[0];
-    const existingLog = DB.getAttendance().find(a => a.date === today && a.year === year && a.subject === subject);
+    const existingLog = DB.getAttendance().find(a => a.date === today && a.targetYear === year && a.subjectName === subject);
     
     if (existingLog) {
-        showToast('Attendance for this subject is already submitted today.', 'error');
+        showToast('Attendance for this subject is already submitted today and cannot be edited.', 'error');
         document.getElementById('attendanceListContainer').classList.add('hidden');
         document.getElementById('submitAttBtn').classList.add('hidden');
         return;
@@ -514,13 +981,15 @@ window.generateAttendanceList = () => {
 
     // Auto-select correct optional subjects logic based on what the staff is teaching
     let filteredStudents = students;
-    if (subject !== 'MIL ODIA' && subject !== 'English') {
-        const isOptional = ['Odia Optional', 'Education', 'Economics'].includes(subject);
-        if (isOptional) {
-            filteredStudents = students.filter(s => s.optionalSubject1 === subject || s.optionalSubject2 === subject);
-        } else {
-             filteredStudents = students.filter(s => s.subject1 === subject || s.subject2 === subject || s.subject3 === subject || s.subject4 === subject || s.subject5 === subject);
-        }
+    const isOptional = ['Odia Optional', 'Education', 'Economics'].includes(subject);
+    if (isOptional) {
+        filteredStudents = students.filter(s => s.optionalSubject1 === subject || s.optionalSubject2 === subject);
+    } else {
+        filteredStudents = students.filter(s => {
+            if (s.compulsorySubjects && s.compulsorySubjects.includes(subject)) return true;
+            if (!s.compulsorySubjects) return true; // Fallback for old data
+            return false;
+        });
     }
 
     if(filteredStudents.length === 0) {
@@ -528,8 +997,11 @@ window.generateAttendanceList = () => {
         return;
     }
 
+    const uniqueStudents = Array.from(new Map(filteredStudents.map(s => [s.rollNo, s])).values());
     const grid = document.getElementById('attStudentsGrid');
-    grid.innerHTML = filteredStudents.map(s => `
+    grid.innerHTML = uniqueStudents.map(s => {
+        const existingStatus = existingLog && existingLog.records ? existingLog.records[s.rollNo] : null;
+        return `
         <div class="flex items-center justify-between p-3 border rounded-lg dark:border-gray-600 bg-white dark:bg-gray-800 shadow-sm">
             <div class="overflow-hidden">
                 <p class="font-bold text-sm truncate">${s.name}</p>
@@ -537,16 +1009,16 @@ window.generateAttendanceList = () => {
             </div>
             <div class="flex space-x-2 shrink-0">
                 <label class="flex items-center cursor-pointer">
-                    <input type="radio" name="att_${s.rollNo}" value="Present" class="text-green-500 focus:ring-green-500">
+                    <input type="radio" name="att_${s.rollNo}" value="Present" class="text-green-500 focus:ring-green-500" ${existingStatus === 'Present' ? 'checked' : ''}>
                     <span class="ml-1 text-xs font-medium text-green-600">P</span>
                 </label>
                 <label class="flex items-center cursor-pointer">
-                    <input type="radio" name="att_${s.rollNo}" value="Absent" class="text-red-500 focus:ring-red-500">
+                    <input type="radio" name="att_${s.rollNo}" value="Absent" class="text-red-500 focus:ring-red-500" ${existingStatus === 'Absent' ? 'checked' : ''}>
                     <span class="ml-1 text-xs font-medium text-red-600">A</span>
                 </label>
             </div>
         </div>
-    `).join('');
+    `}).join('');
 
     document.getElementById('attendanceListContainer').classList.remove('hidden');
     document.getElementById('submitAttBtn').classList.remove('hidden');
@@ -562,8 +1034,8 @@ window.submitAttendance = () => {
     const subject = document.getElementById('attSubject').value;
     const date = new Date().toISOString().split('T')[0];
     
-    // Check lock one more time before submitting to prevent race conditions
-    const isLocked = DB.getAttendance().some(a => a.date === date && a.year === year && a.subject === subject);
+    // Lock check to prevent overwriting
+    const isLocked = DB.getAttendance().some(a => a.date === date && a.targetYear === year && a.subjectName === subject);
     if(isLocked) {
         showToast('Submission blocked: Attendance for this subject is already logged today.', 'error');
         document.getElementById('attendanceModal').classList.add('hidden');
@@ -571,14 +1043,14 @@ window.submitAttendance = () => {
     }
 
     const studentDivs = document.querySelectorAll('#attStudentsGrid > div');
-    const records = [];
+    const records = {};
     let allMarked = true;
 
     studentDivs.forEach(div => {
         const rollNo = div.querySelector('.text-xs.text-gray-500').innerText;
         const checked = div.querySelector(`input[name="att_${rollNo}"]:checked`);
         if(!checked) allMarked = false;
-        else records.push({ rollNo, status: checked.value });
+        else records[rollNo] = checked.value;
     });
 
     if(!allMarked) {
@@ -586,14 +1058,23 @@ window.submitAttendance = () => {
         return;
     }
 
-    DB.addAttendance({
-        id: 'ATT_' + Date.now(),
-        date,
-        year,
-        subject,
-        staffId: currentUser.id,
-        records
-    });
+    const attList = DB.getAttendance();
+    const existingIndex = attList.findIndex(a => a.date === date && a.targetYear === year && a.subjectName === subject);
+    
+    if (existingIndex !== -1) {
+        attList[existingIndex].records = records;
+        attList[existingIndex].staffId = currentUser.id; // Update modified by
+    } else {
+        attList.push({
+            id: 'ATT_' + Date.now(),
+            date,
+            targetYear: year,
+            subjectName: subject,
+            staffId: currentUser.id,
+            records
+        });
+    }
+    DB.set('attendance', attList);
 
     showToast(`Attendance for ${subject} submitted successfully!`);
     document.getElementById('attendanceModal').classList.add('hidden');
@@ -619,13 +1100,20 @@ function renderRecentAttendanceLogs(staffId) {
                 </thead>
                 <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                     ${logs.map(log => {
-                        const total = log.records.length;
-                        const present = log.records.filter(r => r.status === 'Present').length;
+                        let total = 0, present = 0;
+                        if (Array.isArray(log.records)) {
+                            total = log.records.length;
+                            present = log.records.filter(r => r.status === 'Present').length;
+                        } else if (log.records && typeof log.records === 'object') {
+                            const statuses = Object.values(log.records);
+                            total = statuses.length;
+                            present = statuses.filter(s => s === 'Present').length;
+                        }
                         return `
                         <tr>
                             <td class="px-4 py-3 font-medium">${log.date}</td>
-                            <td class="px-4 py-3">${log.year}</td>
-                            <td class="px-4 py-3">${log.subject}</td>
+                            <td class="px-4 py-3">${log.targetYear || log.year || ''}</td>
+                            <td class="px-4 py-3">${log.subjectName || log.subject || ''}</td>
                             <td class="px-4 py-3"><span class="text-green-600 font-bold">${present}</span> / ${total} Present</td>
                         </tr>
                         `;
@@ -819,7 +1307,7 @@ document.addEventListener('change', function(e) {
         
         let subjects = [];
         if(year === '+2 1st year' || year === '+2 2nd year') {
-            subjects = ['MIL ODIA', 'English', 'Odia Optional', 'Education', 'Economics'];
+            subjects = ['MIL ODIA', 'ENGLISH', 'POLITICAL SCIENCE', 'HISTORY', 'Odia Optional', 'Education', 'Economics'];
         }
         
         subSelect.innerHTML = '<option value="" disabled selected>Select Subject</option>' + 

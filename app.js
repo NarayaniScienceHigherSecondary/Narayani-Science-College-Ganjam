@@ -313,7 +313,7 @@ async function login(e) {
             // Check if staff is Librarian
             if (currentUser.role === 'staff') {
                 const staffRecord = DB && typeof DB.getStaff === 'function' ? DB.getStaff().find(s => s.id === currentUser.id) : null;
-                if (staffRecord && staffRecord.designation === 'Librarian') {
+                if (staffRecord && staffRecord.designation && staffRecord.designation.toLowerCase() === 'librarian') {
                     currentUser.designation = 'Librarian';
                     navigate('librarian');
                     return;
@@ -815,7 +815,7 @@ window.initApp = () => {
     if (currentUser) {
         if (currentUser.role === 'staff') {
             const staffRecord = typeof DB !== 'undefined' && typeof DB.getStaff === 'function' ? DB.getStaff().find(s => s.id === currentUser.id) : null;
-            if (staffRecord && staffRecord.designation === 'Librarian') {
+            if (staffRecord && staffRecord.designation && staffRecord.designation.toLowerCase() === 'librarian') {
                 currentUser.designation = 'Librarian';
                 navigate('librarian');
                 return;

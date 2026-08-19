@@ -253,9 +253,18 @@ function manageExam(id) {
     }
 
     // Filter students by exam targetYear. If legacy (no targetYear), show all or try to guess
-    const students = DB.getStudents().filter(s => {
+    const rawStudents = DB.getStudents().filter(s => {
         if (exam.targetYear) return s.year === exam.targetYear;
         return true; // Legacy exams show everyone
+    });
+    const students = [];
+    const seen = new Set();
+    rawStudents.forEach(s => {
+        const key = (s.rollNo || '') + '_' + (s.year || '');
+        if (!seen.has(key)) {
+            seen.add(key);
+            students.push(s);
+        }
     });
     
     const content = `

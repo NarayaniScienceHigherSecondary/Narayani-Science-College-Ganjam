@@ -88,6 +88,9 @@ function renderStudentDashboard() {
             case 'scholarships':
                 mainContent = renderStudentScholarshipsFull();
                 break;
+            case 'library':
+                mainContent = renderStudentLibraryCard(student);
+                break;
             default:
                 mainContent = renderStudentOverview(student, info);
         }
@@ -179,7 +182,8 @@ function renderStudentSidebar() {
         { id: 'timetable', icon: 'fa-clock', label: 'Timetable' },
         { id: 'notices', icon: 'fa-bullhorn', label: 'Notices' },
         { id: 'holidays', icon: 'fa-calendar-alt', label: 'Upcoming Holidays' },
-        { id: 'scholarships', icon: 'fa-award', label: 'Scholarships' }
+        { id: 'scholarships', icon: 'fa-award', label: 'Scholarships' },
+        { id: 'library', icon: 'fa-id-card-clip', label: 'Library Card' }
     ];
 
     const current = window.currentStudentView;
@@ -534,27 +538,16 @@ function renderStudentResultsView(student) {
             ${exams.length > 0 ? `
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 ${exams.map(e => {
-                    const marks = e.results[student.rollNo].marks;
-                    const resultTotal = Object.values(marks).reduce((sum, m) => sum + Number(m), 0);
-                    const isPass = resultTotal >= e.passMarks;
                     return `
                     <div class="glass-card overflow-hidden border border-gray-200 dark:border-gray-700">
-                        <div class="p-4 ${isPass ? 'bg-green-50 dark:bg-green-900/20' : 'bg-red-50 dark:bg-red-900/20'} border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
-                            <h4 class="font-bold text-gray-800 dark:text-white text-lg">${e.examName}</h4>
-                            <span class="px-2 py-1 text-xs font-bold rounded ${isPass ? 'bg-green-200 text-green-800 dark:bg-green-800 dark:text-green-200' : 'bg-red-200 text-red-800 dark:bg-red-800 dark:text-red-200'}">${isPass ? 'PASS' : 'FAIL'}</span>
-                        </div>
-                        <div class="p-4">
-                            <div class="space-y-2 mb-4">
-                                ${Object.keys(marks).map(sub => `
-                                    <div class="flex justify-between items-center text-sm border-b border-gray-100 dark:border-gray-700 pb-1 border-dashed">
-                                        <span class="font-medium text-gray-600 dark:text-gray-300">${sub}</span>
-                                        <span class="font-bold text-gray-800 dark:text-white">${marks[sub]}</span>
-                                    </div>
-                                `).join('')}
+                        <div class="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div>
+                                <h4 class="font-bold text-gray-800 dark:text-white text-lg">${e.examType} Examination &bull; Session ${e.academicSession}</h4>
                             </div>
-                            <div class="flex justify-between items-center pt-2 border-t border-gray-200 dark:border-gray-600">
-                                <span class="font-bold text-gray-700 dark:text-gray-300 uppercase text-xs">Total Marks</span>
-                                <span class="text-xl font-extrabold ${isPass ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}">${resultTotal} <span class="text-sm text-gray-400">/ ${e.fullMarks}</span></span>
+                            <div class="flex items-center">
+                                <button onclick="viewExamResult('${e.id}', '${student.rollNo}')" class="w-full md:w-auto py-2 px-4 bg-primary text-white rounded-lg font-semibold text-sm hover:bg-blue-800 transition flex items-center justify-center gap-2 shadow-md">
+                                    <i class="fas fa-file-alt"></i> View Result Sheet
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -599,15 +592,20 @@ function renderStudentNoticesFull() {
         <p class="text-sm text-gray-500 font-medium">Archive of all college communications.</p>
     </div>
     <div class="space-y-4">
-        ${notices.length > 0 ? notices.map(n => `
+        ${notices.length > 0 ? notices.map(n => {
+            const isNew = n.createdAt && (Date.now() - new Date(n.createdAt).getTime() <= 48 * 60 * 60 * 1000);
+            return `
             <div class="glass-card p-5 border-l-4 ${n.important ? 'border-red-500 bg-red-50/30 dark:bg-red-900/10' : 'border-blue-500'} hover:shadow-md transition">
                 <div class="flex justify-between items-start mb-2">
-                    <h3 class="font-bold text-lg text-gray-800 dark:text-white">${n.title}</h3>
+                    <h3 class="font-bold text-lg text-gray-800 dark:text-white">
+                        ${n.title}
+                        ${isNew ? '<span class="bg-red-500 text-white text-[10px] uppercase font-bold px-1.5 py-0.5 rounded ml-2 animate-pulse shadow-sm inline-block transform -translate-y-0.5">New</span>' : ''}
+                    </h3>
                     <span class="text-xs font-semibold px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded">${n.date}</span>
                 </div>
                 <p class="text-sm text-gray-600 dark:text-gray-300 whitespace-pre-wrap">${n.content}</p>
             </div>
-        `).join('') : '<div class="glass-card p-8 text-center text-gray-500">No notices available.</div>'}
+        `}).join('') : '<div class="glass-card p-8 text-center text-gray-500">No notices available.</div>'}
     </div>
     `;
 }
@@ -626,7 +624,7 @@ function renderStudentHolidaysFull() {
                     ${h.date.split('-')[2]}
                 </div>
                 <div>
-                    <h4 class="font-bold text-gray-800 dark:text-white">${h.title}</h4>
+                    <h4 class="font-bold text-gray-800 dark:text-white">${h.name}</h4>
                     <p class="text-xs text-gray-500">${new Date(h.date).toLocaleDateString(undefined, {month: 'long', year: 'numeric'})}</p>
                 </div>
             </div>
@@ -672,25 +670,31 @@ function renderStudentNoticeTicker() {
         </div>
         <div class="flex-1 overflow-hidden relative h-full">
             <div class="absolute whitespace-nowrap h-full flex items-center animate-marquee hover:pause-animation">
-                ${notices.map(n => `
+                ${notices.map(n => {
+                    const isNew = n.createdAt && (Date.now() - new Date(n.createdAt).getTime() <= 48 * 60 * 60 * 1000);
+                    return `
                     <span class="mx-6 text-sm font-medium flex items-center">
                         ${n.important ? '<span class="px-2 py-0.5 bg-red-500 rounded text-xs mr-2 animate-pulse">URGENT</span>' : ''}
+                        ${isNew ? '<span class="px-1.5 py-0.5 bg-red-500 rounded text-[10px] uppercase tracking-wider mr-2 animate-pulse">NEW</span>' : ''}
                         <span class="text-blue-200 mr-2">[${n.date}]</span> 
                         ${n.title}
                         <button onclick="navigateStudent('notices')" class="ml-3 text-xs underline text-blue-300 hover:text-white transition">View Details</button>
                     </span>
                     <span class="mx-4 text-blue-500 opacity-50">|</span>
-                `).join('')}
+                `}).join('')}
                 <!-- Duplicate for seamless loop -->
-                ${notices.map(n => `
+                ${notices.map(n => {
+                    const isNew = n.createdAt && (Date.now() - new Date(n.createdAt).getTime() <= 48 * 60 * 60 * 1000);
+                    return `
                     <span class="mx-6 text-sm font-medium flex items-center">
                         ${n.important ? '<span class="px-2 py-0.5 bg-red-500 rounded text-xs mr-2 animate-pulse">URGENT</span>' : ''}
+                        ${isNew ? '<span class="px-1.5 py-0.5 bg-red-500 rounded text-[10px] uppercase tracking-wider mr-2 animate-pulse">NEW</span>' : ''}
                         <span class="text-blue-200 mr-2">[${n.date}]</span> 
                         ${n.title}
                         <button onclick="navigateStudent('notices')" class="ml-3 text-xs underline text-blue-300 hover:text-white transition">View Details</button>
                     </span>
                     <span class="mx-4 text-blue-500 opacity-50">|</span>
-                `).join('')}
+                `}).join('')}
             </div>
         </div>
     </div>
@@ -716,7 +720,7 @@ function renderStudentEditModal(student) {
     <div id="editProfileModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-2xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden transform transition-all">
             <div class="p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-gray-50/50 dark:bg-gray-800/50">
-                <h3 class="text-xl font-bold text-gray-800 dark:text-white flex items-center"><i class="fas fa-user-edit text-primary mr-3 text-2xl"></i> Edit Profile Details</h3>
+                <h3 class="text-xl font-bold text-gray-800 dark:white flex items-center"><i class="fas fa-user-edit text-primary mr-3 text-2xl"></i> Edit Profile Details</h3>
                 <button onclick="closeStudentModal('editProfileModal')" class="w-8 h-8 flex items-center justify-center rounded-full text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-700 transition">
                     <i class="fas fa-times"></i>
                 </button>
@@ -895,3 +899,219 @@ function closeStudentModal(modalId) {
         document.body.style.overflow = '';
     }
 }
+
+// ------------------------------------------------------------------------------------------
+// LIBRARY CARD VIEW
+// ------------------------------------------------------------------------------------------
+
+window.renderStudentLibraryCard = function(student, isEmbedded = false) {
+    const card = DB.getLibraryCards().find(c => String(c.rollNo) === String(student.rollNo) && String(c.year) === String(student.year) && c.status !== 'Deleted');
+    const books = card ? DB.getLibraryBooks().filter(b => b.cardNumber === card.cardNumber) : [];
+    const fines = card && DB.getLibraryFines ? DB.getLibraryFines().filter(f => f.cardNumber === card.cardNumber) : [];
+    let html = '';
+    if (!isEmbedded) {
+        html += `
+    <div class="mb-6 animate-fade-in">
+        <h2 class="text-3xl font-extrabold text-gray-800 dark:text-white tracking-tight flex items-center gap-3">
+            <div class="w-12 h-12 bg-primary/10 text-primary rounded-xl flex items-center justify-center">
+                <i class="fas fa-id-card-clip"></i>
+            </div>
+            Digital Library Card
+        </h2>
+        <p class="text-gray-500 mt-2">View your library membership and issued books.</p>
+    </div>
+    `;
+    }
+
+    if (!card) {
+        html += `
+        <div class="glass-card p-12 text-center flex flex-col items-center justify-center max-w-2xl mx-auto mt-8 animate-fade-in">
+            <div class="w-24 h-24 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center text-gray-400 text-5xl mb-6 shadow-inner">
+                <i class="fas fa-book-dead"></i>
+            </div>
+            <h3 class="text-2xl font-bold text-gray-800 dark:text-white mb-2">No Library Card Found</h3>
+            <p class="text-gray-500 mb-6">You currently do not have an active library card registered in the system. Please visit the librarian to generate your digital card.</p>
+        </div>
+        `;
+        return html;
+    }
+
+    const issuedBooks = books.filter(b => b.status === 'Issued');
+    const returnedBooks = books.filter(b => b.status.startsWith('Returned'));
+    const isSuspended = card.status === 'Suspended';
+
+    html += `
+    <div class="grid grid-cols-1 ${isEmbedded ? 'gap-6' : 'lg:grid-cols-3 gap-8'} animate-fade-in">
+        
+        <!-- ID Card Panel -->
+        <div class="${isEmbedded ? '' : 'lg:col-span-1'}">
+            <div class="glass-card overflow-hidden shadow-2xl relative transform transition hover:scale-[1.02]">
+                <div class="absolute inset-0 bg-gradient-to-br from-indigo-500/10 to-purple-500/10 dark:from-indigo-900/20 dark:to-purple-900/20"></div>
+                <div class="h-24 bg-gradient-to-r from-primary to-purple-600 relative overflow-hidden">
+                    <div class="absolute -right-10 -top-10 w-32 h-32 bg-white/20 rounded-full blur-2xl"></div>
+                    <div class="absolute -left-10 -bottom-10 w-32 h-32 bg-black/20 rounded-full blur-2xl"></div>
+                </div>
+                
+                <div class="px-6 pb-6 relative z-10 text-center -mt-12">
+                    <div class="w-24 h-24 mx-auto bg-white dark:bg-gray-800 rounded-2xl p-1 shadow-lg mb-4">
+                        ${student.profilePhoto ? 
+                            `<img src="${student.profilePhoto}" class="w-full h-full object-cover rounded-xl" alt="${student.name}">` : 
+                            `<div class="w-full h-full bg-gradient-to-br from-blue-100 to-indigo-100 dark:from-gray-700 dark:to-gray-600 flex items-center justify-center text-4xl text-primary font-bold rounded-xl shadow-inner">${student.name.charAt(0)}</div>`
+                        }
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800 dark:text-white tracking-tight">${student.name}</h3>
+                    <p class="text-primary font-semibold text-sm mb-4">${student.year}</p>
+                    
+                    <div class="space-y-3 mt-6 text-sm">
+                        <div class="flex justify-between items-center py-2 border-b border-gray-100 dark:border-gray-700">
+                            <span class="text-gray-500 font-medium">Card No.</span>
+                            <span class="font-bold text-gray-800 dark:text-gray-200 tracking-wider">${card.cardNumber}</span>
+                        </div>
+                        <div class="flex justify-between items-center py-2 border-b border-gray-100 dark:border-gray-700">
+                            <span class="text-gray-500 font-medium">Roll No.</span>
+                            <span class="font-bold text-gray-800 dark:text-gray-200">${card.rollNo}</span>
+                        </div>
+                        <div class="flex justify-between items-center py-2 border-b border-gray-100 dark:border-gray-700">
+                            <span class="text-gray-500 font-medium">Status</span>
+                            <span class="px-3 py-1 rounded-full text-xs font-bold ${isSuspended ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600 shadow-sm'}">${card.status}</span>
+                        </div>
+                        <div class="flex justify-between items-center py-2">
+                            <span class="text-gray-500 font-medium">Issued On</span>
+                            <span class="font-bold text-gray-800 dark:text-gray-200">${new Date(card.issueDate || card.createdAt || Date.now()).toLocaleDateString()}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Quick Stats -->
+            <div class="grid grid-cols-2 gap-4 mt-6">
+                <div class="glass-card p-4 text-center">
+                    <p class="text-3xl font-black text-primary">${issuedBooks.length}</p>
+                    <p class="text-xs text-gray-500 uppercase tracking-wider font-semibold mt-1">Currently<br>Issued</p>
+                </div>
+                <div class="glass-card p-4 text-center">
+                    <p class="text-3xl font-black text-green-500">${returnedBooks.length}</p>
+                    <p class="text-xs text-gray-500 uppercase tracking-wider font-semibold mt-1">Total<br>Returned</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Books List Panel -->
+        <div class="lg:col-span-2 space-y-6">
+            <div class="glass-card p-6">
+                <h3 class="text-lg font-bold text-gray-800 dark:text-white border-b dark:border-gray-700 pb-3 mb-4 flex items-center gap-2">
+                    <i class="fas fa-book-open text-primary"></i> Currently Issued Books
+                </h3>
+                
+                ${issuedBooks.length === 0 ? 
+                    `<div class="p-8 text-center text-gray-500 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-dashed border-gray-200 dark:border-gray-700">
+                        <i class="fas fa-check-circle text-4xl text-green-400 mb-3 block"></i>
+                        You have no books currently issued.
+                     </div>` : 
+                    `<div class="space-y-4">
+                        ${issuedBooks.map(b => {
+                            let parsedIssueDate = b.issueDate ? new Date(b.issueDate) : null;
+                            let issueDateStr = parsedIssueDate && !isNaN(parsedIssueDate.valueOf()) ? parsedIssueDate.toLocaleDateString() : (b.issueDate || 'N/A');
+                            return `
+                            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center p-4 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 hover:shadow-md transition">
+                                <div class="flex items-start gap-4">
+                                    <div class="w-12 h-12 bg-white dark:bg-gray-700 rounded-lg shadow-sm flex items-center justify-center text-primary text-xl shrink-0">
+                                        <i class="fas fa-book"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-gray-800 dark:text-white text-lg">${b.bookName}</h4>
+                                        <p class="text-sm text-gray-500 font-medium">Accession No: ${b.bookNumber || 'N/A'}</p>
+                                    </div>
+                                </div>
+                                <div class="mt-4 sm:mt-0 text-left sm:text-right w-full sm:w-auto bg-white dark:bg-gray-700 p-3 sm:p-0 sm:bg-transparent rounded-lg">
+                                    <p class="text-xs text-gray-500 font-medium uppercase tracking-wider">Issued Date</p>
+                                    <p class="font-bold text-gray-800 dark:text-white">${issueDateStr}</p>
+                                </div>
+                            </div>
+                            `;
+                        }).join('')}
+                    </div>`
+                }
+            </div>
+            
+            ${fines.length > 0 ? `
+            <div class="glass-card p-6 border border-red-100 dark:border-red-900/30 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-red-500 rounded-bl-full opacity-5"></div>
+                <h3 class="text-lg font-bold text-red-600 dark:text-red-400 border-b border-red-100 dark:border-red-900/30 pb-3 mb-4 flex items-center gap-2">
+                    <i class="fas fa-file-invoice-dollar"></i> Pending Fines & Damages
+                </h3>
+                
+                <div class="space-y-3 relative z-10">
+                    ${fines.map(f => {
+                        let parsedDate = f.date ? new Date(f.date) : null;
+                        let dateStr = parsedDate && !isNaN(parsedDate.valueOf()) ? parsedDate.toLocaleDateString() : (f.date || 'N/A');
+                        return `
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center p-4 bg-red-50 dark:bg-red-900/10 rounded-xl border border-red-100 dark:border-red-900/30 hover:shadow-md transition">
+                            <div class="flex items-start gap-4">
+                                <div class="w-12 h-12 bg-white dark:bg-gray-800 rounded-lg shadow-sm flex items-center justify-center text-red-500 text-xl shrink-0">
+                                    <i class="fas fa-exclamation-circle"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-gray-800 dark:text-white text-lg">${f.bookName}</h4>
+                                    <p class="text-sm text-gray-600 dark:text-gray-400 font-medium">${f.reason} (Acc No: ${f.bookNumber || 'N/A'})</p>
+                                    <p class="text-xs text-red-400 font-medium mt-1">Issued on: ${dateStr}</p>
+                                </div>
+                            </div>
+                            <div class="mt-4 sm:mt-0 text-left sm:text-right w-full sm:w-auto bg-white dark:bg-gray-800 p-3 sm:p-0 sm:bg-transparent rounded-lg flex flex-col items-end">
+                                <span class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-2 ${(f.status || 'Unpaid') === 'Paid' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">${f.status || 'Unpaid'}</span>
+                                <p class="font-black text-red-600 dark:text-red-400 text-2xl">Rs. ${f.amount}</p>
+                            </div>
+                        </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+            ` : ''}
+            
+            <div class="glass-card p-6">
+                <h3 class="text-lg font-bold text-gray-800 dark:text-white border-b dark:border-gray-700 pb-3 mb-4 flex items-center gap-2">
+                    <i class="fas fa-history text-gray-500"></i> Reading History
+                </h3>
+                
+                ${returnedBooks.length === 0 ? 
+                    `<div class="p-6 text-center text-gray-500 text-sm">No returned books in your history yet.</div>` : 
+                    `<div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-gray-50 dark:bg-gray-700/50 text-gray-600 dark:text-gray-400 text-xs uppercase tracking-wider font-semibold">
+                                <tr>
+                                    <th class="px-4 py-3 rounded-tl-lg">Book Name</th>
+                                    <th class="px-4 py-3">Accession No</th>
+                                    <th class="px-4 py-3">Issue Date</th>
+                                    <th class="px-4 py-3 rounded-tr-lg">Return Date</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 dark:divide-gray-700 text-sm">
+                                ${returnedBooks.map(b => {
+                                    let parsedIssueDate = b.issueDate ? new Date(b.issueDate) : null;
+                                    let issueDateStr = parsedIssueDate && !isNaN(parsedIssueDate.valueOf()) ? parsedIssueDate.toLocaleDateString() : (b.issueDate || 'N/A');
+                                    
+                                    let parsedReturnDate = b.returnDate ? new Date(b.returnDate) : null;
+                                    let returnDateStr = parsedReturnDate && !isNaN(parsedReturnDate.valueOf()) ? parsedReturnDate.toLocaleDateString() : (b.returnDate || 'N/A');
+                                    
+                                    return `
+                                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition">
+                                        <td class="px-4 py-3 font-medium text-gray-800 dark:text-gray-200">${b.bookName}</td>
+                                        <td class="px-4 py-3 text-gray-500">${b.bookNumber || 'N/A'}</td>
+                                        <td class="px-4 py-3 text-gray-500">${issueDateStr}</td>
+                                        <td class="px-4 py-3 font-medium ${b.status.includes('Damaged') ? 'text-red-600' : 'text-green-600'}">${returnDateStr} ${b.status.includes('Damaged') ? '(Damaged)' : ''}</td>
+                                    </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>`
+                }
+            </div>
+        </div>
+    </div>
+    `;
+    
+    return html;
+}
+
+

@@ -1,11 +1,12 @@
-from pymongo.mongo_client import MongoClient
-from pymongo.server_api import ServerApi
-
-uri = "mongodb+srv://arnavpanda124:j50jB2JEqs2E2q6F@cluster0.n1856.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0"
+import json
 try:
-    client = MongoClient(uri, server_api=ServerApi('1'), serverSelectionTimeoutMS=2000)
-    db = client['college_management']
-    users = list(db['users'].find({'role': 'student'}))
-    print("Success")
+    with open('backend/database.json', 'r') as f:
+        data = json.load(f)
+        for s in data.get('students', [])[:5]:
+            print(f"year: {s.get('year')}")
 except Exception as e:
-    print(f"Failed: {e}")
+    import pymongo
+    client = pymongo.MongoClient('mongodb://localhost:27017/')
+    db = client['college_management']
+    for s in db.students.find().limit(5):
+        print(f"year: {s.get('year')}")

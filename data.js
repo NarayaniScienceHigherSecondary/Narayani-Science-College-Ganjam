@@ -18,6 +18,7 @@ window._state = {
     libraryFines: [],
     gallery: [],
     moneyReceipts: [],
+    messages: [],
     pendingResets: { dcr: null, cashbook: null }
 };
 
@@ -171,6 +172,91 @@ const DB = {
     },
     getLibraryBooks: () => DB.get('libraryBooks') || [],
     getLibraryFines: () => DB.get('libraryFines') || [],
+    getMoneyReceipts: () => DB.get('moneyReceipts') || [],
+    getMessages: () => DB.get('messages') || [],
+
+    // --- Messages ---
+    addMessage: (msg) => {
+        let messages = DB.getMessages();
+        messages.push({
+            ...msg,
+            isStarred: false,
+            isArchived: false,
+            isDeleted: false
+        });
+        DB.set('messages', messages);
+    },
+    markMessageRead: (id) => {
+        let messages = DB.getMessages();
+        const msg = messages.find(m => m.id === id);
+        if (msg) {
+            msg.isRead = true;
+            DB.set('messages', messages);
+        }
+    },
+    toggleStarMessage: (id) => {
+        let messages = DB.getMessages();
+        const msg = messages.find(m => m.id === id);
+        if (msg) {
+            msg.isStarred = !msg.isStarred;
+            DB.set('messages', messages);
+        }
+    },
+    archiveMessage: (id) => {
+        let messages = DB.getMessages();
+        const msg = messages.find(m => m.id === id);
+        if (msg) {
+            if (msg.senderId === currentUser.id && msg.broadcastId) {
+                messages.forEach(m => {
+                    if (m.broadcastId === msg.broadcastId) m.isArchived = true;
+                });
+            } else {
+                msg.isArchived = true;
+            }
+            DB.set('messages', messages);
+        }
+    },
+    toggleStarMessage: (id) => {
+        let messages = DB.getMessages();
+        const msg = messages.find(m => m.id === id);
+        if (msg) {
+            const newState = !msg.isStarred;
+            if (msg.senderId === currentUser.id && msg.broadcastId) {
+                messages.forEach(m => {
+                    if (m.broadcastId === msg.broadcastId) m.isStarred = newState;
+                });
+            } else {
+                msg.isStarred = newState;
+            }
+            DB.set('messages', messages);
+        }
+    },
+    deleteMessage: (id) => {
+        let messages = DB.getMessages();
+        const msg = messages.find(m => m.id === id);
+        if (msg) {
+            // If it's a broadcast message and sender is deleting it, delete all copies for sender
+            if (msg.senderId === currentUser.id && msg.broadcastId) {
+                messages.forEach(m => {
+                    if (m.broadcastId === msg.broadcastId) {
+                        m.deletedBySender = true;
+                    }
+                });
+            } else {
+                if (msg.senderId === currentUser.id) {
+                    msg.deletedBySender = true;
+                }
+                if (msg.recipientId === currentUser.id) {
+                    msg.deletedByRecipient = true;
+                }
+            }
+            
+            // Cleanup fully deleted messages
+            messages = messages.filter(m => !(m.deletedBySender && m.deletedByRecipient));
+            DB.set('messages', messages);
+        }
+    },
+
     getScholarships: () => DB.get('scholarships') || [],
     getSeatingArrangements: () => DB.get('seatingArrangements') || [],
     getPendingResets: () => {

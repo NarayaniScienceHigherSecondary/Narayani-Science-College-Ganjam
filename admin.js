@@ -343,6 +343,26 @@ function renderAdminDashboard() {
     `;
 }
 
+window.filterAdminStudents = (query, tbodyId) => {
+    const tbody = document.getElementById(tbodyId);
+    if (!tbody) return;
+    const trs = tbody.getElementsByTagName('tr');
+    const lowerQuery = query.toLowerCase();
+    for (let i = 0; i < trs.length; i++) {
+        // If it's the "No students found" message row, ignore
+        if (trs[i].cells.length === 1) continue;
+        
+        // Check the text of the first two columns (Roll No and Name)
+        let rollNoText = trs[i].cells[0] ? trs[i].cells[0].textContent.toLowerCase() : '';
+        let nameText = trs[i].cells[1] ? trs[i].cells[1].textContent.toLowerCase() : '';
+        
+        if (rollNoText.includes(lowerQuery) || nameText.includes(lowerQuery)) {
+            trs[i].style.display = '';
+        } else {
+            trs[i].style.display = 'none';
+        }
+    }
+};
 function renderAdminStudents() {
     window.currentAdminView = 'students';
     const students = DB.getStudents();
@@ -421,9 +441,15 @@ function renderAdminStudents() {
         </div>
 
         <div class="mb-8">
-            <div class="flex justify-between items-end mb-4">
+            <div class="flex justify-between items-end mb-4 flex-wrap gap-4">
                 <h3 class="text-xl font-bold text-gray-700 dark:text-gray-300"><i class="fas fa-user-graduate mr-2 text-primary"></i>+2 1st Year Students</h3>
-                ${firstYearStudents.length > 0 ? `<button onclick="promote1stYearStudents()" class="px-4 py-2 bg-green-600 text-white rounded-lg shadow hover:bg-green-700 transition flex items-center text-sm"><i class="fas fa-level-up-alt mr-2"></i>Promote to 2nd Year</button>` : ''}
+                <div class="flex items-center gap-3">
+                    <div class="relative">
+                        <i class="fas fa-search absolute left-3 top-2.5 text-gray-400"></i>
+                        <input type="text" placeholder="Search Roll No or Name..." oninput="window.filterAdminStudents(this.value, 'tbody-1st-year')" class="pl-10 pr-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-primary focus:border-primary text-sm w-64">
+                    </div>
+                    ${firstYearStudents.length > 0 ? `<button onclick="promote1stYearStudents()" class="px-4 py-2 bg-green-600 text-white rounded-lg shadow hover:bg-green-700 transition flex items-center text-sm"><i class="fas fa-level-up-alt mr-2"></i>Promote to 2nd Year</button>` : ''}
+                </div>
             </div>
             <div class="glass-card overflow-hidden">
                 <div class="overflow-x-auto w-full custom-scrollbar"><table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
@@ -435,7 +461,7 @@ function renderAdminStudents() {
                             <th class="px-6 py-4 font-semibold">Actions</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                    <tbody id="tbody-1st-year" class="divide-y divide-gray-200 dark:divide-gray-700">
                         ${generateTableRows(firstYearStudents)}
                     </tbody>
                 </table></div>
@@ -443,7 +469,13 @@ function renderAdminStudents() {
         </div>
 
         <div>
-            <h3 class="text-xl font-bold text-gray-700 dark:text-gray-300 mb-4"><i class="fas fa-user-check mr-2 text-primary"></i>+2 2nd Year Students</h3>
+            <div class="flex justify-between items-end mb-4 flex-wrap gap-4">
+                <h3 class="text-xl font-bold text-gray-700 dark:text-gray-300"><i class="fas fa-user-check mr-2 text-primary"></i>+2 2nd Year Students</h3>
+                <div class="relative">
+                    <i class="fas fa-search absolute left-3 top-2.5 text-gray-400"></i>
+                    <input type="text" placeholder="Search Roll No or Name..." oninput="window.filterAdminStudents(this.value, 'tbody-2nd-year')" class="pl-10 pr-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-primary focus:border-primary text-sm w-64">
+                </div>
+            </div>
             <div class="glass-card overflow-hidden">
                 <div class="overflow-x-auto w-full custom-scrollbar"><table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
                     <thead class="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200">
@@ -454,7 +486,7 @@ function renderAdminStudents() {
                             <th class="px-6 py-4 font-semibold">Actions</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                    <tbody id="tbody-2nd-year" class="divide-y divide-gray-200 dark:divide-gray-700">
                         ${generateTableRows(secondYearStudents)}
                     </tbody>
                 </table></div>
@@ -947,6 +979,17 @@ window.promote1stYearStudents = function() {
         }
     });
 
+    // Mark graduating 2nd year students' exams as Past / Deleted so new 2nd years don't inherit their marks
+    // And shift 1st year exams to 2nd year so promoted students keep their history
+    let allExams = DB.getExams() || [];
+    allExams.forEach(e => {
+        if (e.targetYear === '+2 2nd year') {
+            e.targetYear = 'Past / Deleted';
+        } else if (e.targetYear === '+2 1st year') {
+            e.targetYear = '+2 2nd year';
+        }
+    });
+
     // Remove 2nd years from students array
     allStudents = allStudents.filter(s => s.year !== '+2 2nd year');
     
@@ -1005,6 +1048,7 @@ window.promote1stYearStudents = function() {
     DB.set('students', allStudents);
     DB.set('libraryCards', allLibraryCards);
     DB.set('attendance', []); // Reset attendance for the new academic year
+    DB.set('exams', allExams); // Save updated exam years
     
     DB.set('libraryBooks', allBooks); // Save updated book years
     // DO NOT CLEAR LIBRARY BOOKS ON PROMOTION!
