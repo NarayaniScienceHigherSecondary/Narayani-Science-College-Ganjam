@@ -11,6 +11,7 @@ from email.mime.multipart import MIMEMultipart
 from bson.objectid import ObjectId
 from werkzeug.utils import secure_filename
 from flask import Flask, send_from_directory, request, jsonify, send_file, Response
+from flask_cors import CORS
 from flask_socketio import SocketIO, emit
 from pymongo import MongoClient
 import jwt
@@ -22,6 +23,7 @@ load_dotenv()
 
 # Configure application
 app = Flask(__name__, static_folder='../')
+CORS(app)
 app.config['SECRET_KEY'] = 'college_secret_key'
 
 # Initialize SocketIO with gevent for production deployment on Render

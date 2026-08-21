@@ -488,36 +488,6 @@ function renderStudentAttendanceView(student) {
             </div>
         </div>
     </div>
-
-    <!-- Recent Records Table -->
-    <div class="glass-card overflow-hidden">
-        <div class="p-4 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-700">
-            <h3 class="font-bold text-gray-800 dark:text-white">Recent Attendance Logs</h3>
-        </div>
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-                <thead class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300">
-                    <tr>
-                        <th class="px-6 py-3 font-semibold uppercase tracking-wider text-xs">Date</th>
-                        <th class="px-6 py-3 font-semibold uppercase tracking-wider text-xs">Subject</th>
-                        <th class="px-6 py-3 font-semibold uppercase tracking-wider text-xs text-right">Status</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                    ${records.length > 0 ? records.slice(0, 20).map(r => `
-                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition">
-                        <td class="px-6 py-4 whitespace-nowrap font-medium text-gray-900 dark:text-gray-100">${r.date}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400 font-medium">${r.subjectName}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-right">
-                            <span class="px-3 py-1 inline-flex text-xs leading-5 font-bold rounded-full ${r.status === 'Present' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' : r.status === 'Late' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400' : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'}">
-                                ${r.status}
-                            </span>
-                        </td>
-                    </tr>
-                    `).join('') : `<tr><td colspan="3" class="px-6 py-8 text-center text-gray-500">No records found.</td></tr>`}
-                </tbody>
-            </table>
-        </div>
     </div>
     `;
 }
@@ -595,13 +565,16 @@ function renderStudentNoticesFull() {
         ${notices.length > 0 ? notices.map(n => {
             const isNew = n.createdAt && (Date.now() - new Date(n.createdAt).getTime() <= 48 * 60 * 60 * 1000);
             return `
-            <div class="glass-card p-5 border-l-4 ${n.important ? 'border-red-500 bg-red-50/30 dark:bg-red-900/10' : 'border-blue-500'} hover:shadow-md transition">
+            <div class="glass-card p-5 border-l-4 ${n.important ? 'border-red-500 bg-red-50/30 dark:bg-red-900/10' : 'border-blue-500'} hover:shadow-md transition" id="student-notice-${n.id}">
                 <div class="flex justify-between items-start mb-2">
-                    <h3 class="font-bold text-lg text-gray-800 dark:text-white">
-                        ${n.title}
-                        ${isNew ? '<span class="bg-red-500 text-white text-[10px] uppercase font-bold px-1.5 py-0.5 rounded ml-2 animate-pulse shadow-sm inline-block transform -translate-y-0.5">New</span>' : ''}
-                    </h3>
-                    <span class="text-xs font-semibold px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded">${n.date}</span>
+                    <div>
+                        ${n.noticeNumber ? `<p class="text-[10px] font-bold text-gray-400 uppercase mb-1 tracking-wider">Ref: ${n.noticeNumber}</p>` : ''}
+                        <h3 class="font-bold text-lg text-gray-800 dark:text-white">
+                            ${n.title}
+                            ${isNew ? '<span class="bg-red-500 text-white text-[10px] uppercase font-bold px-1.5 py-0.5 rounded ml-2 animate-pulse shadow-sm inline-block transform -translate-y-0.5">New</span>' : ''}
+                        </h3>
+                    </div>
+                    <span class="text-xs font-semibold px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded shrink-0">${n.date}</span>
                 </div>
                 <p class="text-sm text-gray-600 dark:text-gray-300 whitespace-pre-wrap">${n.content}</p>
             </div>

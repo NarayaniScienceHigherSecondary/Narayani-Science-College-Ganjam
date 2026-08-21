@@ -120,6 +120,7 @@ window.openPublicNoticeModal = (id) => {
                     
                     <div class="mb-6">
                         <h3 class="text-xl font-bold text-gray-800 dark:text-white mb-2 text-center underline decoration-primary decoration-2 underline-offset-4">${notice.title}</h3>
+                        ${notice.noticeNumber ? `<p class="text-xs font-bold text-gray-500 uppercase text-center mb-1 tracking-wider">Ref: ${notice.noticeNumber}</p>` : ''}
                         <p class="text-sm text-gray-500 dark:text-gray-400 text-center mb-6">Date: ${notice.date}</p>
                         
                         <div class="text-gray-700 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
@@ -340,11 +341,11 @@ window.logout = function() {
     navigate('home');
 }
 
-window.setAppContent = (html) => {
+window.setAppContent = (html, force = false) => {
     const appContent = document.getElementById('app-content');
     
     // Check if we have morphdom loaded and we aren't loading for the first time
-    if (window.morphdom && appContent.innerHTML.trim() !== '') {
+    if (window.morphdom && appContent.innerHTML.trim() !== '' && !force) {
         const tempDiv = document.createElement('div');
         tempDiv.innerHTML = html;
         
@@ -366,9 +367,9 @@ window.setAppContent = (html) => {
     }
 };
 
-function navigate(viewName, params = {}) {
+function navigate(viewName, params = {}, force = false) {
     window.currentViewName = viewName;
-    window.renderCurrentView = () => navigate(window.currentViewName);
+    window.renderCurrentView = () => navigate(window.currentViewName, params, force);
     
     const appContent = document.getElementById('app-content');
     
@@ -382,7 +383,7 @@ function navigate(viewName, params = {}) {
     
     switch (viewName) {
         case 'home':
-            setAppContent(renderHomeView());
+            setAppContent(renderHomeView(), force);
             setTimeout(() => {
                 if(window.triggerTypewriter) window.triggerTypewriter(0);
                 
@@ -394,16 +395,16 @@ function navigate(viewName, params = {}) {
             }, 100);
             break;
         case 'admin':
-            setAppContent(renderAdminLayout(renderAdminDashboard()));
+            setAppContent(renderAdminLayout(renderAdminDashboard()), force);
             break;
         case 'admin_students':
-            setAppContent(renderAdminLayout(renderAdminStudents()));
+            setAppContent(renderAdminLayout(renderAdminStudents()), force);
             break;
         case 'admin_staff':
-            setAppContent(renderAdminLayout(renderAdminStaff()));
+            setAppContent(renderAdminLayout(renderAdminStaff()), force);
             break;
         case 'admin_formfillup':
-            setAppContent(renderAdminLayout(renderAdminFormFillUp()));
+            setAppContent(renderAdminLayout(renderAdminFormFillUp()), force);
             setTimeout(() => {
                 if (typeof renderAdminFormFillUpList === 'function') {
                     renderAdminFormFillUpList();
@@ -411,50 +412,50 @@ function navigate(viewName, params = {}) {
             }, 50);
             break;
         case 'admin_reports':
-            setAppContent(renderAdminLayout(renderAdminReports()));
+            setAppContent(renderAdminLayout(renderAdminReports()), force);
             break;
         case 'admin_notices':
-            setAppContent(renderAdminLayout(renderAdminNotices()));
+            setAppContent(renderAdminLayout(renderAdminNotices()), force);
             break;
         case 'admin_holidays':
-            setAppContent(renderAdminLayout(renderAdminHolidays()));
+            setAppContent(renderAdminLayout(renderAdminHolidays()), force);
             break;
         case 'admin_credentials':
-            setAppContent(renderAdminLayout(renderAdminCredentials()));
+            setAppContent(renderAdminLayout(renderAdminCredentials()), force);
             break;
         case 'admin_exams':
-            setAppContent(renderAdminLayout(renderAdminExams()));
+            setAppContent(renderAdminLayout(renderAdminExams()), force);
             break;
         case 'admin_seating':
-            setAppContent(renderAdminLayout(renderAdminSeating()));
+            setAppContent(renderAdminLayout(renderAdminSeating()), force);
             break;
         case 'admin_statement':
-            setAppContent(renderAdminLayout(renderAdminStatement()));
+            setAppContent(renderAdminLayout(renderAdminStatement()), force);
             break;
         case 'admin_attendance':
             content = renderAdminAttendance();
-            setAppContent(renderAdminLayout(content));
+            setAppContent(renderAdminLayout(content), force);
             break;
         case 'admin_college':
         case 'admin_settings':
             content = renderAdminCollegeInfo();
-            setAppContent(renderAdminLayout(content));
+            setAppContent(renderAdminLayout(content), force);
             break;
         case 'admin_dcr':
             content = renderAdminDcr();
-            setAppContent(renderAdminLayout(content));
+            setAppContent(renderAdminLayout(content), force);
             break;
         case 'admin_cashbook':
             content = renderAdminCashbook();
-            setAppContent(renderAdminLayout(content));
+            setAppContent(renderAdminLayout(content), force);
             break;
         case 'admin_scholarships':
             content = renderAdminScholarships();
-            setAppContent(renderAdminLayout(content));
+            setAppContent(renderAdminLayout(content), force);
             break;
         case 'admin_certificate':
             content = window.renderAdminCertificate ? window.renderAdminCertificate() : '';
-            setAppContent(renderAdminLayout(content));
+            setAppContent(renderAdminLayout(content), force);
             break;
         case 'admin_receipts':
             content = window.renderAdminReceipts ? window.renderAdminReceipts() : '';

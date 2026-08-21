@@ -1371,13 +1371,14 @@ function renderAdminNotices() {
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             ${notices.map(n => `
-                <div class="glass-card p-6 relative">
+                <div class="glass-card p-6 relative" id="notice-card-${n.id}">
                     <div class="absolute top-4 right-4 flex space-x-2">
                         ${n.pinned ? '<i class="fas fa-thumbtack text-secondary mr-2 text-xl" title="Pinned"></i>' : ''}
                         <button onclick="printNotice('${n.id}')" class="text-blue-500 hover:text-blue-700" title="Print Notice"><i class="fas fa-print"></i></button>
                         <button onclick="handleDeleteNotice('${n.id}')" class="text-red-500 hover:text-red-700" title="Delete"><i class="fas fa-trash"></i></button>
                     </div>
-                    <h3 class="font-bold text-lg text-gray-800 dark:text-white mb-2 w-3/4">${n.title}</h3>
+                    <h3 class="font-bold text-lg text-gray-800 dark:text-white mb-1 w-3/4">${n.title}</h3>
+                    ${n.noticeNumber ? `<p class="text-[10px] font-bold text-gray-400 uppercase mb-2 tracking-wider">Ref: ${n.noticeNumber}</p>` : ''}
                     <p class="text-sm text-gray-500 mb-4">${n.date}</p>
                     <p class="text-gray-700 dark:text-gray-300 whitespace-pre-wrap">${n.content}</p>
                 </div>
@@ -1438,8 +1439,10 @@ function handleAddNotice(e) {
         if(attachmentInput) attachmentInput.value = '';
         
         showToast('Notice published successfully!');
-        if(window.currentAdminView === 'notices' || !window.currentAdminView) {
-            renderUI();
+        const html = renderAdminLayout(renderAdminNotices());
+        const appContent = document.getElementById('app-content');
+        if (appContent) {
+            appContent.innerHTML = html;
         } else {
             navigate('admin_notices');
         }
@@ -1521,7 +1524,13 @@ function handleDeleteNotice(id) {
     if(confirm('Delete this notice?')) {
         DB.deleteNotice(id);
         showToast('Notice deleted');
-        navigate('admin_notices');
+        const html = renderAdminLayout(renderAdminNotices());
+        const appContent = document.getElementById('app-content');
+        if (appContent) {
+            appContent.innerHTML = html;
+        } else {
+            navigate('admin_notices');
+        }
     }
 }
 
@@ -1715,6 +1724,9 @@ function renderAdminAttendance() {
                                                         <button onclick="openAdminEditAtt('${att.date}', '${att.targetYear || ''}', '${att.subjectName || ''}')" class="w-8 h-8 flex items-center justify-center bg-blue-100 text-blue-700 hover:bg-blue-200 dark:bg-blue-900/30 dark:text-blue-400 rounded-full transition" title="Edit Record">
                                                             <i class="fas fa-edit"></i>
                                                         </button>
+                                                        <button onclick="deleteAdminAttendance('${att.date}', '${att.targetYear || ''}', '${att.subjectName || ''}')" class="w-8 h-8 flex items-center justify-center bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-400 rounded-full transition" title="Delete Record">
+                                                            <i class="fas fa-trash"></i>
+                                                        </button>
                                                     </div>
                                                 </div>
                                                 <div class="flex space-x-4 border-t dark:border-gray-700 pt-2 mt-2">
@@ -1809,6 +1821,29 @@ window.exportAttendanceExcel = (date, targetYear, subjectName = '') => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+};
+
+window.deleteAdminAttendance = (date, targetYear, subjectName = '') => {
+    if (!confirm(`Are you sure you want to delete the attendance record for ${date} | ${targetYear || 'All Batches'} | ${subjectName || 'General'}? This action cannot be undone and will remove it from all student dashboards.`)) {
+        return;
+    }
+    
+    let attendance = DB.getAttendance();
+    const initialLen = attendance.length;
+    
+    // Filter out the specific record
+    attendance = attendance.filter(a => !(a.date === date && (a.targetYear || '') === targetYear && (a.subjectName || '') === subjectName));
+    
+    if (attendance.length < initialLen) {
+        DB.set('attendance', attendance);
+        showToast('Attendance record deleted successfully.', 'success');
+        
+        // Re-render
+        const content = renderAdminAttendance();
+        setAppContent(renderAdminLayout(content));
+    } else {
+        showToast('Error: Attendance record not found.', 'error');
+    }
 };
 
 window.openAdminEditAtt = (date, targetYear, subjectName = '') => {
@@ -2124,7 +2159,7 @@ window.handleDeleteSettingImage = async (field, url) => {
     DB.set('collegeInfo', info);
     
     showToast('Image deleted successfully');
-    renderUI(); // Re-render to show updated settings
+    navigate('admin_settings'); // Re-render to show updated settings
 };
 
 window.handleDeleteStaffImage = async (staffId, url) => {

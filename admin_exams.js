@@ -187,15 +187,33 @@ function showCreateExamModal() {
 
 function addSubjectRow() {
     const container = document.getElementById('subjectsContainer');
-    const index = container.children.length;
     const row = document.createElement('div');
     row.className = "flex space-x-3 items-end";
     row.innerHTML = `
         <div class="flex-grow">
-            <input type="text" placeholder="Subject Name" required class="subj-name w-full px-3 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm">
+            <select required class="subj-name w-full px-3 py-2 rounded-lg border dark:bg-gray-700 dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm" onchange="this.parentElement.parentElement.querySelector('.subj-optional').checked = (this.options[this.selectedIndex].parentElement.label === 'Optional')">
+                <option value="">Select Subject...</option>
+                <optgroup label="Compulsory">
+                    <option value="MIL ODIA">MIL ODIA</option>
+                    <option value="ENGLISH">ENGLISH</option>
+                    <option value="POLITICAL SCIENCE">POLITICAL SCIENCE</option>
+                    <option value="HISTORY">HISTORY</option>
+                </optgroup>
+                <optgroup label="Optional">
+                    <option value="Odia Optional">Odia Optional</option>
+                    <option value="Education">Education</option>
+                    <option value="Economics">Economics</option>
+                </optgroup>
+            </select>
         </div>
         <div class="w-32">
             <input type="number" placeholder="Full Mark" required min="1" class="subj-mark w-full px-3 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm">
+        </div>
+        <div class="flex flex-col items-center justify-end mb-2 text-xs text-gray-500 dark:text-gray-400 gap-1">
+            <label class="flex items-center gap-1 cursor-pointer whitespace-nowrap">
+                <input type="checkbox" class="subj-optional rounded accent-purple-600">
+                <span>Optional</span>
+            </label>
         </div>
         <button type="button" onclick="this.parentElement.remove()" class="text-red-500 hover:bg-red-50 p-2 rounded-lg transition mb-1">
             <i class="fas fa-trash"></i>
@@ -218,8 +236,9 @@ function handleCreateExam(e) {
     rows.forEach(row => {
         const name = row.querySelector('.subj-name').value.trim();
         const fullMark = parseInt(row.querySelector('.subj-mark').value);
+        const isOptional = row.querySelector('.subj-optional').checked;
         if(!name || isNaN(fullMark)) valid = false;
-        subjects.push({ name, fullMark });
+        subjects.push({ name, fullMark, isOptional: isOptional || false });
     });
 
     if(!valid) return;
@@ -298,21 +317,34 @@ function manageExam(id) {
                         <tr>
                             <th class="px-4 py-4 font-semibold">Roll No</th>
                             <th class="px-4 py-4 font-semibold">Student Name</th>
-                            ${exam.subjects.map(s => `<th class="px-4 py-4 font-semibold text-center" title="Full Marks: ${s.fullMark}">${s.name}<br><span class="text-xs text-gray-500">(FM: ${s.fullMark})</span></th>`).join('')}
+                            ${exam.subjects.map(s => `<th class="px-4 py-4 font-semibold text-center" title="Full Marks: ${s.fullMark}">${s.name}${s.isOptional ? ' <span class="text-purple-500 text-xs">(Opt)</span>' : ''}<br><span class="text-xs text-gray-500">(FM: ${s.fullMark})</span></th>`).join('')}
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                         ${students.map(s => {
                             const result = exam.results[s.rollNo] || { marks: {}, attendancePct: '' };
+                            // Build a set of this student's chosen optional subjects
+                            const studentOptionals = new Set([
+                                (s.optionalSubject1 || '').trim().toLowerCase(),
+                                (s.optionalSubject2 || '').trim().toLowerCase()
+                            ]);
                             return `
                             <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50" id="row_${s.rollNo}">
                                 <td class="px-4 py-3 font-mono">${s.rollNo}</td>
                                 <td class="px-4 py-3 font-medium text-gray-900 dark:text-white">${s.name}</td>
-                                ${exam.subjects.map(subj => `
-                                    <td class="px-4 py-3 text-center">
+                                ${exam.subjects.map(subj => {
+                                    // If subject is optional and student hasn't chosen it → show N/A cell
+                                    const studentHasThis = !subj.isOptional || studentOptionals.has(subj.name.trim().toLowerCase());
+                                    if (!studentHasThis) {
+                                        return `<td class="px-4 py-3 text-center bg-gray-50 dark:bg-gray-800/40">
+                                            <span class="text-xs text-gray-400 italic">N/A</span>
+                                            <input type="hidden" class="input-mark" data-subj="${subj.name}" value="">
+                                        </td>`;
+                                    }
+                                    return `<td class="px-4 py-3 text-center">
                                         <input type="number" min="0" max="${subj.fullMark}" class="w-16 px-2 py-1 text-center border rounded dark:bg-gray-700 dark:border-gray-600 input-mark" data-subj="${subj.name}" value="${result.marks[subj.name] !== undefined ? result.marks[subj.name] : ''}" ${exam.isPublished ? 'disabled' : ''}>
-                                    </td>
-                                `).join('')}
+                                    </td>`;
+                                }).join('')}
                             </tr>
                             `;
                         }).join('')}
@@ -485,18 +517,14 @@ window.generateTimetable = (e) => {
     `;
     
     // Auto-create Notice
-    const notices = DB.getNotices() || [];
     const newNotice = {
-        id: 'N' + Date.now(),
         title: `${year} - ${type} Timetable`,
         date: new Date().toISOString().split('T')[0],
-        createdAt: new Date().toISOString(),
         content: tableHtml,
         target: year === 'All Years' ? 'All' : year
     };
     
-    notices.push(newNotice);
-    DB.set('notices', notices);
+    DB.addNotice(newNotice);
     
     document.getElementById('timetableModal').classList.add('hidden');
     showToast('Timetable Generated and Published to Notice Board!', 'success');

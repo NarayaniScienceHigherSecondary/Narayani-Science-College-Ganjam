@@ -22,8 +22,11 @@ window._state = {
     pendingResets: { dcr: null, cashbook: null }
 };
 
-// Connect to Socket.IO server on the same host/port
-const socket = io();
+// Connect to Socket.IO server: fallback to localhost:8080 if running on local Live Server (e.g. port 5500)
+const socketUrl = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && window.location.port !== '8080'
+    ? 'http://localhost:8080'
+    : undefined;
+const socket = io(socketUrl);
 window.socket = socket;
 
 socket.on('connect', () => {
@@ -139,7 +142,21 @@ const DB = {
     getUsers: () => DB.get('users') || [],
     getStudents: () => DB.get('students') || [],
     getStaff: () => DB.get('staff') || [],
-    getNotices: () => DB.get('notices') || [],
+    getNotices: () => {
+        const notices = DB.get('notices') || [];
+        let updated = false;
+        notices.forEach(n => {
+            if (!n.noticeNumber) {
+                const d = n.createdAt ? new Date(n.createdAt) : new Date();
+                const month = String(d.getMonth() + 1).padStart(2, '0');
+                const rand = Math.floor(10000 + Math.random() * 90000);
+                n.noticeNumber = `NSHSS-${month}-${rand}`;
+                updated = true;
+            }
+        });
+        if (updated) DB.set('notices', notices);
+        return notices;
+    },
     getHolidays: () => DB.get('holidays') || [],
     getCollegeInfo: () => DB.get('collegeInfo') || {},
     getAttendance: () => DB.get('attendance') || [],
@@ -398,8 +415,15 @@ const DB = {
     },
     addNotice: (notice) => {
         const notices = DB.getNotices();
+        const now = new Date();
         notice.id = Date.now();
-        notice.createdAt = new Date().toISOString();
+        notice.createdAt = now.toISOString();
+        
+        // Generate Notice Number: NSHSS-Month-RandomNumber
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const rand = Math.floor(10000 + Math.random() * 90000);
+        notice.noticeNumber = notice.noticeNumber || `NSHSS-${month}-${rand}`;
+        
         notices.unshift(notice);
         DB.set('notices', notices);
     },

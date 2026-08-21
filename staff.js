@@ -433,8 +433,9 @@ function renderStaffNotices(isTeaching) {
                     const isNew = n.createdAt && (Date.now() - new Date(n.createdAt).getTime() <= 48 * 60 * 60 * 1000);
                     const isOwnNotice = n.authorId === currentUser.id;
                     return `
-                <div class="relative group p-4 rounded-lg bg-gray-50 dark:bg-gray-800 border-l-4 border-primary hover:bg-gray-100 dark:hover:bg-gray-700 transition">
+                <div class="relative group p-4 rounded-lg bg-gray-50 dark:bg-gray-800 border-l-4 border-primary hover:bg-gray-100 dark:hover:bg-gray-700 transition" id="staff-notice-${n.id}">
                     <div onclick="openPublicNoticeModal('${n.id}')" class="cursor-pointer pr-8">
+                        ${n.noticeNumber ? `<p class="text-[10px] font-bold text-gray-400 uppercase mb-0.5 tracking-wider">Ref: ${n.noticeNumber}</p>` : ''}
                         <h4 class="font-semibold text-gray-800 dark:text-white mb-1">
                             ${n.title}
                             ${isNew ? '<span class="bg-red-500 text-white text-[10px] uppercase font-bold px-1.5 py-0.5 rounded ml-2 animate-pulse shadow-sm inline-block transform -translate-y-0.5">New</span>' : ''}
@@ -442,9 +443,9 @@ function renderStaffNotices(isTeaching) {
                         <span class="text-xs text-gray-500">${n.date}</span>
                     </div>
                     ${isOwnNotice ? `
-                    <button onclick="event.stopPropagation(); handleDeleteNotice('${n.id}')" class="absolute top-4 right-4 text-gray-400 hover:text-red-500 transition opacity-0 group-hover:opacity-100" title="Delete Notice">
-                        <i class="fas fa-trash"></i>
-                    </button>
+                            <button onclick="handleStaffDeleteNotice('${n.id}')" class="w-7 h-7 flex items-center justify-center bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 hover:bg-red-200 dark:hover:bg-red-900/50 rounded-full transition-colors tooltip-btn absolute top-4 right-4" title="Delete Notice">
+                                <i class="fas fa-trash text-xs"></i>
+                            </button>
                     ` : ''}
                 </div>
             `}).join('') : '<p class="text-gray-500">No notices available.</p>'}
@@ -656,12 +657,12 @@ window.renderStaffModals = function(isTeaching, isPrincipal) {
         modalsHTML += `
         <!-- Create Notice Modal -->
         <div id="addNoticeModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center animate-fade-in p-4">
-            <div class="bg-white dark:bg-gray-800 rounded-xl max-w-lg w-full shadow-2xl flex flex-col overflow-hidden">
-                <div class="px-6 py-4 border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-900 flex justify-between items-center">
-                    <h3 class="text-lg font-bold text-gray-800 dark:text-white">Publish Notice</h3>
+            <div class="bg-white dark:bg-gray-800 rounded-xl max-w-lg w-full shadow-2xl overflow-hidden relative flex flex-col max-h-[90vh]">
+                <div class="flex justify-between items-center p-6 border-b dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50">
+                    <h3 class="text-xl font-bold text-gray-800 dark:text-white flex items-center"><i class="fas fa-bullhorn text-primary mr-3"></i> Post New Notice</h3>
                     <button type="button" onclick="document.getElementById('addNoticeModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"><i class="fas fa-times text-xl"></i></button>
                 </div>
-                <form onsubmit="handleAddNotice(event)" class="p-6">
+                <form onsubmit="handleStaffAddNotice(event)" class="p-6">
                     <div class="space-y-4">
                         <div>
                             <label class="block text-sm font-medium mb-1 dark:text-gray-300">Notice Title</label>
@@ -686,34 +687,34 @@ window.renderStaffModals = function(isTeaching, isPrincipal) {
 
         <!-- Mark Attendance Modal -->
         <div id="attendanceModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center animate-fade-in">
-            <div class="bg-white dark:bg-gray-800 rounded-xl p-8 max-w-4xl w-full shadow-2xl max-h-[90vh] flex flex-col">
-                <div class="flex justify-between items-center mb-6 border-b dark:border-gray-700 pb-4">
-                    <h3 class="text-xl font-bold text-gray-800 dark:text-white">Mark Daily Attendance</h3>
-                        <div class="flex items-center space-x-2">
-                            <select id="attTargetYear" class="px-3 py-1 border rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+            <div class="bg-white dark:bg-gray-800 rounded-xl p-4 sm:p-8 max-w-4xl w-full shadow-2xl max-h-[95vh] flex flex-col m-2">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4 border-b dark:border-gray-700 pb-4">
+                    <h3 class="text-xl font-bold text-gray-800 dark:text-white">Mark Attendance</h3>
+                        <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                            <select id="attTargetYear" class="px-3 py-2 border rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white flex-1 min-w-[120px]">
                                 <option value="" disabled selected>Select Year</option>
                                 <option value="+2 1st year">+2 1st year</option>
                                 <option value="+2 2nd year">+2 2nd year</option>
                             </select>
-                            <select id="attSubject" class="px-3 py-1 border rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white w-40" required>
+                            <select id="attSubject" class="px-3 py-2 border rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white flex-1 min-w-[140px]" required>
                                 <option value="" disabled selected>Select Subject</option>
                             </select>
-                            <button onclick="generateAttendanceList()" class="px-3 py-1 bg-primary text-white rounded text-sm hover:bg-blue-800">Fetch</button>
+                            <button onclick="generateAttendanceList()" class="px-4 py-2 bg-primary text-white rounded font-bold hover:bg-blue-800 w-full sm:w-auto mt-2 sm:mt-0 shadow-sm shrink-0">Fetch</button>
                         </div>
                 </div>
                 
-                <div class="flex-1 overflow-y-auto mb-6 custom-scrollbar">
+                <div class="flex-1 overflow-y-auto mb-6 custom-scrollbar pr-1">
                     <div id="attendanceListContainer" class="hidden">
-                        <div class="flex justify-between items-center mb-4 bg-gray-100 dark:bg-gray-700 p-3 rounded">
+                        <div class="flex flex-col sm:flex-row justify-between items-center gap-3 mb-4 bg-gray-100 dark:bg-gray-700 p-3 rounded text-sm">
                             <span class="font-bold text-gray-700 dark:text-gray-300" id="attDateDisplay">Date: ${new Date().toISOString().split('T')[0]}</span>
-                            <div class="space-x-4">
+                            <div class="flex gap-4 flex-wrap justify-center">
                                 <label class="inline-flex items-center cursor-pointer">
-                                    <input type="radio" name="globalAtt" value="Present" onclick="markAllAttendance('Present')" class="text-green-500 focus:ring-green-500">
-                                    <span class="ml-2 text-sm font-medium text-green-600">Mark All Present</span>
+                                    <input type="radio" name="globalAtt" value="Present" onclick="markAllAttendance('Present')" class="text-green-500 focus:ring-green-500 w-4 h-4">
+                                    <span class="ml-1 font-medium text-green-600">All Present</span>
                                 </label>
                                 <label class="inline-flex items-center cursor-pointer">
-                                    <input type="radio" name="globalAtt" value="Absent" onclick="markAllAttendance('Absent')" class="text-red-500 focus:ring-red-500">
-                                    <span class="ml-2 text-sm font-medium text-red-600">Mark All Absent</span>
+                                    <input type="radio" name="globalAtt" value="Absent" onclick="markAllAttendance('Absent')" class="text-red-500 focus:ring-red-500 w-4 h-4">
+                                    <span class="ml-1 font-medium text-red-600">All Absent</span>
                                 </label>
                             </div>
                         </div>
@@ -921,7 +922,7 @@ window.openReadMessageModal = (msgId) => {
 // NOTICES LOGIC
 // ------------------------------------------------------------------------------------------
 
-window.handleAddNotice = (e) => {
+window.handleStaffAddNotice = (e) => {
     e.preventDefault();
     const title = document.getElementById('noticeTitle').value.trim();
     const content = document.getElementById('noticeContent').value.trim();
@@ -946,7 +947,7 @@ window.handleAddNotice = (e) => {
     navigateStaff('notices');
 };
 
-window.handleDeleteNotice = (id) => {
+window.handleStaffDeleteNotice = (id) => {
     if(confirm('Are you sure you want to delete this notice?')) {
         DB.deleteNotice(id);
         showToast('Notice deleted successfully.');
@@ -1002,19 +1003,19 @@ window.generateAttendanceList = () => {
     grid.innerHTML = uniqueStudents.map(s => {
         const existingStatus = existingLog && existingLog.records ? existingLog.records[s.rollNo] : null;
         return `
-        <div class="flex items-center justify-between p-3 border rounded-lg dark:border-gray-600 bg-white dark:bg-gray-800 shadow-sm">
-            <div class="overflow-hidden">
-                <p class="font-bold text-sm truncate">${s.name}</p>
-                <p class="text-xs text-gray-500">${s.rollNo}</p>
+        <div data-roll="${s.rollNo}" class="flex flex-col sm:flex-row sm:items-center justify-between p-3 border rounded-lg dark:border-gray-600 bg-white dark:bg-gray-800 shadow-sm gap-3">
+            <div class="overflow-hidden flex items-center gap-3 flex-1">
+                <span class="font-bold text-sm text-blue-600 bg-blue-50 dark:bg-blue-900/30 dark:text-blue-400 px-2 py-1 rounded shrink-0">${s.rollNo}</span>
+                <span class="font-bold text-sm truncate text-gray-800 dark:text-gray-200">${s.name}</span>
             </div>
-            <div class="flex space-x-2 shrink-0">
+            <div class="flex space-x-4 shrink-0 bg-gray-50 dark:bg-gray-700/50 p-2 rounded-lg justify-center">
                 <label class="flex items-center cursor-pointer">
-                    <input type="radio" name="att_${s.rollNo}" value="Present" class="text-green-500 focus:ring-green-500" ${existingStatus === 'Present' ? 'checked' : ''}>
-                    <span class="ml-1 text-xs font-medium text-green-600">P</span>
+                    <input type="radio" name="att_${s.rollNo}" value="Present" class="text-green-500 focus:ring-green-500 w-5 h-5" ${existingStatus === 'Present' ? 'checked' : ''}>
+                    <span class="ml-2 text-sm font-bold text-green-600 dark:text-green-400">Present</span>
                 </label>
                 <label class="flex items-center cursor-pointer">
-                    <input type="radio" name="att_${s.rollNo}" value="Absent" class="text-red-500 focus:ring-red-500" ${existingStatus === 'Absent' ? 'checked' : ''}>
-                    <span class="ml-1 text-xs font-medium text-red-600">A</span>
+                    <input type="radio" name="att_${s.rollNo}" value="Absent" class="text-red-500 focus:ring-red-500 w-5 h-5" ${existingStatus === 'Absent' ? 'checked' : ''}>
+                    <span class="ml-2 text-sm font-bold text-red-600 dark:text-red-400">Absent</span>
                 </label>
             </div>
         </div>
@@ -1047,7 +1048,7 @@ window.submitAttendance = () => {
     let allMarked = true;
 
     studentDivs.forEach(div => {
-        const rollNo = div.querySelector('.text-xs.text-gray-500').innerText;
+        const rollNo = div.getAttribute('data-roll');
         const checked = div.querySelector(`input[name="att_${rollNo}"]:checked`);
         if(!checked) allMarked = false;
         else records[rollNo] = checked.value;
@@ -1084,44 +1085,54 @@ window.submitAttendance = () => {
 };
 
 function renderRecentAttendanceLogs(staffId) {
-    const logs = DB.getAttendance().filter(a => a.staffId === staffId).sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0, 10);
+    const logs = DB.getAttendance().filter(a => a.staffId === staffId).sort((a,b) => new Date(b.date) - new Date(a.date));
     if(logs.length === 0) return '<p class="text-gray-500">No recent attendance records.</p>';
 
-    return `
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm whitespace-nowrap">
-                <thead class="bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
-                    <tr>
-                        <th class="px-4 py-3 rounded-tl-lg">Date</th>
-                        <th class="px-4 py-3">Year</th>
-                        <th class="px-4 py-3">Subject</th>
-                        <th class="px-4 py-3 rounded-tr-lg">Summary</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                    ${logs.map(log => {
-                        let total = 0, present = 0;
-                        if (Array.isArray(log.records)) {
-                            total = log.records.length;
-                            present = log.records.filter(r => r.status === 'Present').length;
-                        } else if (log.records && typeof log.records === 'object') {
-                            const statuses = Object.values(log.records);
-                            total = statuses.length;
-                            present = statuses.filter(s => s === 'Present').length;
-                        }
-                        return `
+    // Group by Date
+    const grouped = {};
+    logs.forEach(log => {
+        if(!grouped[log.date]) grouped[log.date] = [];
+        grouped[log.date].push(log);
+    });
+
+    return Object.entries(grouped).map(([date, dateLogs]) => `
+        <div class="mb-4 border dark:border-gray-700 rounded-lg overflow-hidden shadow-sm">
+            <div class="bg-blue-50 dark:bg-gray-800 px-4 py-3 border-b dark:border-gray-700 flex items-center font-bold text-gray-700 dark:text-gray-200">
+                <i class="far fa-folder-open text-primary mr-2 text-lg"></i> ${date}
+            </div>
+            <div class="bg-white dark:bg-gray-800 p-0 overflow-x-auto">
+                <table class="w-full text-left text-sm whitespace-nowrap">
+                    <thead class="bg-gray-100/50 dark:bg-gray-900/50 text-gray-500 dark:text-gray-400">
                         <tr>
-                            <td class="px-4 py-3 font-medium">${log.date}</td>
-                            <td class="px-4 py-3">${log.targetYear || log.year || ''}</td>
-                            <td class="px-4 py-3">${log.subjectName || log.subject || ''}</td>
-                            <td class="px-4 py-3"><span class="text-green-600 font-bold">${present}</span> / ${total} Present</td>
+                            <th class="px-4 py-2 font-medium uppercase text-xs">Target Year</th>
+                            <th class="px-4 py-2 font-medium uppercase text-xs">Subject</th>
+                            <th class="px-4 py-2 font-medium uppercase text-xs">Summary</th>
                         </tr>
-                        `;
-                    }).join('')}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+                        ${dateLogs.map(log => {
+                            let total = 0, present = 0;
+                            if (Array.isArray(log.records)) {
+                                total = log.records.length;
+                                present = log.records.filter(r => r.status === 'Present').length;
+                            } else if (log.records && typeof log.records === 'object') {
+                                const statuses = Object.values(log.records);
+                                total = statuses.length;
+                                present = statuses.filter(s => s === 'Present').length;
+                            }
+                            return `
+                            <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition">
+                                <td class="px-4 py-3 font-medium text-gray-800 dark:text-gray-200">${log.targetYear || log.year || ''}</td>
+                                <td class="px-4 py-3 text-gray-600 dark:text-gray-300">${log.subjectName || log.subject || ''}</td>
+                                <td class="px-4 py-3"><span class="text-green-600 font-bold">${present}</span> <span class="text-gray-400">/ ${total}</span> Present</td>
+                            </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </div>
         </div>
-    `;
+    `).join('');
 }
 
 // Attach to window object for HTML onclick attributes
