@@ -2322,21 +2322,7 @@ function renderAdminCredentials() {
     window.currentAdminView = 'credentials';
     const users = DB.getUsers().filter(u => u.role !== 'admin');
     
-    // Get staff from DB.getStaff() to access designation, then cross-reference with users
-    const staffRecords = typeof DB !== 'undefined' && typeof DB.getStaff === 'function' ? DB.getStaff() : [];
-    const staff = users.filter(u => {
-        if (u.role !== 'staff') return false;
-        // Check if this user exists in staff records and check their designation
-        const record = staffRecords.find(s => s.id === u.id);
-        if (record && (record.designation === 'Principal' || record.designation === 'Office Clerk')) {
-            return false;
-        }
-        // Also check name/id as fallback
-        if (u.name === 'Principal' || u.name === 'Office Clerk' || u.id === 'Principal' || u.id === 'Office Clerk') {
-            return false;
-        }
-        return true;
-    });
+    const staff = users.filter(u => u.role === 'staff');
 
     const renderTable = (title, list, groupId) => `
         <div class="flex justify-between items-center mb-4 mt-8">
