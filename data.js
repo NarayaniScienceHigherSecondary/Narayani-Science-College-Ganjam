@@ -716,7 +716,7 @@ generateLibraryCard: (cardId) => {
 // Fallback for UI testing without Python backend (e.g., Live Server)
 setTimeout(() => {
     if (!window.appInitialized) {
-        console.warn('Backend server not connected after 2 seconds. Starting in local UI preview mode...');
+        console.warn('Backend server not connected after 1 second. Starting in local UI preview mode...');
         // Merge DEFAULT_DATA into state
         Object.keys(DEFAULT_DATA).forEach(key => {
             if (!window._state[key] || (Array.isArray(window._state[key]) && window._state[key].length === 0) || (typeof window._state[key] === 'object' && Object.keys(window._state[key]).length === 0)) {
@@ -730,4 +730,4 @@ setTimeout(() => {
             setTimeout(() => { if (window.initApp) window.initApp(); }, 500);
         }
     }
-}, 2000);
+}, 1000);

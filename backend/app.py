@@ -227,7 +227,7 @@ def handle_get_full_state(payload=None):
     try:
         # Determine user role from token
         role = 'guest'
-        if payload and 'token' in payload:
+        if payload and payload.get('token'):
             token = payload.get('token')
             try:
                 token_data = jwt.decode(token, app.config['SECRET_KEY'], algorithms=['HS256'])
