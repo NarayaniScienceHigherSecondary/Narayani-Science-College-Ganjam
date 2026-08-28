@@ -360,6 +360,9 @@ def handle_update_state(payload):
                 users_clean = list(db['users'].find({}, {'_id': 0}))
                 for u in users_clean: u.pop('password', None)
                 emit('state_updated', {'key': 'users', 'data': users_clean}, broadcast=True, include_self=False)
+                
+                users_full = list(db['users'].find({}, {'_id': 0}))
+                emit('state_updated', {'key': 'users', 'data': users_full}, to=request.sid)
                 return
                 
             if key in ARRAY_KEYS:
@@ -409,7 +412,10 @@ def handle_admin_add_user(payload):
         db['users'].insert_one(user)
         users = list(db['users'].find({}, {'_id': 0}))
         for u in users: u.pop('password', None)
-        emit('state_updated', {'key': 'users', 'data': users}, broadcast=True)
+        emit('state_updated', {'key': 'users', 'data': users}, broadcast=True, include_self=False)
+        
+        users_full = list(db['users'].find({}, {'_id': 0}))
+        emit('state_updated', {'key': 'users', 'data': users_full}, to=request.sid)
 
 @socketio.on('admin_update_user')
 def handle_admin_update_user(payload):
@@ -421,7 +427,10 @@ def handle_admin_update_user(payload):
         db['users'].update_one({'id': user_id}, {'$set': update_data})
         users = list(db['users'].find({}, {'_id': 0}))
         for u in users: u.pop('password', None)
-        emit('state_updated', {'key': 'users', 'data': users}, broadcast=True)
+        emit('state_updated', {'key': 'users', 'data': users}, broadcast=True, include_self=False)
+        
+        users_full = list(db['users'].find({}, {'_id': 0}))
+        emit('state_updated', {'key': 'users', 'data': users_full}, to=request.sid)
 
 @socketio.on('admin_delete_user')
 def handle_admin_delete_user(payload):
@@ -431,7 +440,11 @@ def handle_admin_delete_user(payload):
         db['users'].delete_one({'id': user_id})
         users = list(db['users'].find({}, {'_id': 0}))
         for u in users: u.pop('password', None)
-        emit('state_updated', {'key': 'users', 'data': users}, broadcast=True)
+        emit('state_updated', {'key': 'users', 'data': users}, broadcast=True, include_self=False)
+        
+        users_full = list(db['users'].find({}, {'_id': 0}))
+        emit('state_updated', {'key': 'users', 'data': users_full}, to=request.sid)
+        
         emit('force_logout_user', user_id, broadcast=True)
 
 @socketio.on('admin_change_password')
