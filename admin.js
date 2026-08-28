@@ -2372,7 +2372,10 @@ function renderAdminCredentials() {
             <h2 class="text-2xl font-bold text-gray-800 dark:text-white">System Credentials</h2>
         </div>
 
-        ${renderTable('Staff Credentials', staff)}
+        ${renderTable('Staff Credentials', staff, 'staff')}
+        ${renderTable('+2 1st Year Student Credentials', firstYear, '+2 1st year')}
+        ${renderTable('+2 2nd Year Student Credentials', secondYear, '+2 2nd year')}
+        ${otherStudents.length > 0 ? renderTable('Other Student Credentials', otherStudents, 'other') : ''}
 
         <h3 class="text-lg font-bold mb-4 mt-8 text-gray-800 dark:text-white">Print Credential Slips</h3>
         <div class="glass-card p-6 mb-6">
