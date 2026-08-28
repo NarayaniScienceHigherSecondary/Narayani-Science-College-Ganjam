@@ -1263,7 +1263,7 @@ window.exportStudentCredentials = (targetYear) => {
         const safeYear = (u.year || "").replace(/"/g, '""');
         const safeId = (u.id || "").replace(/"/g, '""');
         const safeName = (u.name || "").replace(/"/g, '""');
-        const safePassword = (u.password ? "Encrypted" : "Not Set");
+        const safePassword = (u.password || "").replace(/"/g, '""');
         
         csv += `"${safeYear}","${safeId}","${safeName}","${safePassword}"\r\n`;
     });

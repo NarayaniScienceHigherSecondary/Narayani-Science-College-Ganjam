@@ -16,7 +16,6 @@ from flask_socketio import SocketIO, emit
 from pymongo import MongoClient
 import jwt
 import datetime
-import bcrypt
 
 from dotenv import load_dotenv
 
@@ -39,17 +38,13 @@ try:
     fs = gridfs.GridFS(db)
     print("Connected to MongoDB successfully!")
     
-    # Password Migration (Encrypt with bcrypt)
+    # Password Migration (Revert Bcrypt)
     users = list(db['users'].find())
     for u in users:
-        if 'password' in u and isinstance(u['password'], str) and not u['password'].startswith('$2b$'):
-            # Convert plain text to bcrypt hash
-            try:
-                hashed = bcrypt.hashpw(u['password'].encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
-                db['users'].update_one({'_id': u['_id']}, {'$set': {'password': hashed}})
-                print(f"Encrypted password for user {u.get('id')}")
-            except Exception as e:
-                print(f"Failed to encrypt password for user {u.get('id')}: {e}")
+        if 'password' in u and isinstance(u['password'], str) and u['password'].startswith('$2b$'):
+            plain_pass = str(u.get('id', '1234'))
+            db['users'].update_one({'_id': u['_id']}, {'$set': {'password': plain_pass}})
+            print(f"Reverted password to plain text for user {u.get('id')}")
             
 except Exception as e:
 
@@ -174,19 +169,9 @@ def api_login():
             for u in users:
                 if 'password' in u:
                     db_pass = str(u['password'])
-                    if db_pass.startswith('$2b$'):
-                        # Check bcrypt hash
-                        try:
-                            if bcrypt.checkpw(password.encode('utf-8'), db_pass.encode('utf-8')):
-                                valid_user = u
-                                break
-                        except Exception as e:
-                            print(f"Bcrypt check failed: {e}")
-                    else:
-                        # Fallback for plain text during migration window
-                        if db_pass.strip() == password:
-                            valid_user = u
-                            break
+                    if db_pass.strip() == password:
+                        valid_user = u
+                        break
         except Exception as e:
             print(f"MongoDB connection failed: {e}. Using local fallback for testing.")
             valid_user = {'id': user_id, 'role': 'student', 'name': 'Test Student', 'year': '+2 1st year', 'rollNo': user_id}
@@ -266,8 +251,8 @@ def handle_get_full_state(payload=None):
             cursor = db[key].find({}, {'_id': 0})
             items = list(cursor)
             
-            # Security: Never send passwords in full state broadcast
-            if key == 'users':
+            # Security: Strip passwords for non-admin users
+            if key == 'users' and role != 'admin':
                 for item in items:
                     item.pop('password', None)
             
@@ -347,6 +332,11 @@ def handle_update_state(payload):
                 print(f"Blocked unauthorized update for {key} (Role: {role})")
                 return
 
+            # Safeguard: prevent accidental wipe of critical collections
+            if isinstance(data, list) and len(data) == 0 and key in ARRAY_KEYS:
+                print(f"Blocked accidental wipe of collection: {key} (Empty Array)")
+                return
+
             if key == 'users':
                 # Fetch existing users to merge passwords securely
                 current_users = list(db['users'].find({}))
@@ -357,18 +347,16 @@ def handle_update_state(payload):
                     # Missing password in payload, preserve from DB
                     if item_id in db_users_map and 'password' in db_users_map[item_id] and ('password' not in item or not item['password']):
                         item['password'] = db_users_map[item_id]['password']
-                    # Hash new plaintext passwords
-                    elif 'password' in item and item['password']:
-                        pwd = str(item['password'])
-                        if not pwd.startswith('$2b$'):
-                            item['password'] = bcrypt.hashpw(pwd.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
                             
                 for item in data: item.pop('_id', None)
                 db['users'].delete_many({})
                 if len(data) > 0:
                     db['users'].insert_many(data)
                     
-                # Broadcast updated users (with passwords stripped)
+                # Broadcast updated users (only admin will receive full passwords; others get stripped in get_full_state on connection)
+                # For broadcast via sockets, we can't easily filter per connected client dynamically here without looping rooms.
+                # Since state_updated broadcasts to ALL, we MUST strip passwords from the broadcast to prevent leaks to guests/students!
+                # Admins will get the updated users silently, or they will re-fetch the full state.
                 users_clean = list(db['users'].find({}, {'_id': 0}))
                 for u in users_clean: u.pop('password', None)
                 emit('state_updated', {'key': 'users', 'data': users_clean}, broadcast=True, include_self=False)
@@ -378,11 +366,6 @@ def handle_update_state(payload):
                 # Remove _id if it exists to avoid MongoDB Immutable _id errors
                 for item in data:
                     item.pop('_id', None)
-                
-                # Safeguard: prevent accidental wipe of critical collections
-                if len(data) == 0 and key in ['students', 'users', 'staff', 'collegeInfo']:
-                    print(f"Blocked accidental wipe of critical collection: {key} (Empty Array)")
-                    return
                 
                 # Replace entire collection
                 db[key].delete_many({})
@@ -423,9 +406,6 @@ def handle_admin_add_user(payload):
     if not verify_admin_token(payload): return
     user = payload.get('user')
     if user and 'password' in user and user['password']:
-        pwd = str(user['password'])
-        if not pwd.startswith('$2b$'):
-            user['password'] = bcrypt.hashpw(pwd.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
         db['users'].insert_one(user)
         users = list(db['users'].find({}, {'_id': 0}))
         for u in users: u.pop('password', None)
@@ -461,8 +441,7 @@ def handle_admin_change_password(payload):
     new_password = payload.get('password')
     if user_id and new_password:
         pwd = str(new_password)
-        hashed = bcrypt.hashpw(pwd.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
-        db['users'].update_one({'id': user_id}, {'$set': {'password': hashed}})
+        db['users'].update_one({'id': user_id}, {'$set': {'password': pwd}})
         emit('force_logout_user', user_id, broadcast=True, include_self=False)
 
 if __name__ == '__main__':

@@ -2322,10 +2322,7 @@ function renderAdminCredentials() {
     window.currentAdminView = 'credentials';
     const users = DB.getUsers().filter(u => u.role !== 'admin');
     
-    const staff = users.filter(u => u.role === 'staff');
-    const firstYear = users.filter(u => u.role === 'student' && u.year === '+2 1st year');
-    const secondYear = users.filter(u => u.role === 'student' && u.year === '+2 2nd year');
-    const otherStudents = users.filter(u => u.role === 'student' && u.year !== '+2 1st year' && u.year !== '+2 2nd year');
+    const staff = users.filter(u => u.role === 'staff' && u.name !== 'Principal' && u.name !== 'Office Clerk' && u.id !== 'Principal' && u.id !== 'Office Clerk');
 
     const renderTable = (title, list, groupId) => `
         <div class="flex justify-between items-center mb-4 mt-8">
@@ -2349,7 +2346,7 @@ function renderAdminCredentials() {
                         <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
                             <td class="px-6 py-4 font-mono">${u.id}</td>
                             <td class="px-6 py-4 font-medium text-gray-900 dark:text-white">${u.name}</td>
-                            <td class="px-6 py-4 font-mono text-gray-900 dark:text-white">${u.password ? 'Encrypted' : '<span class="text-red-500">Not Set</span>'}</td>
+                            <td class="px-6 py-4 font-mono text-gray-900 dark:text-white">${u.password || '<span class="text-red-500">Not Set</span>'}</td>
                             <td class="px-6 py-4 text-right whitespace-nowrap">
                                 <button onclick="resetPassword('${u._id || u.id}', '${u.year || ''}')" class="text-blue-500 hover:text-blue-700 mr-2" title="Reset Password">
                                     <i class="fas fa-redo-alt"></i> Reset
@@ -2373,9 +2370,6 @@ function renderAdminCredentials() {
         </div>
 
         ${renderTable('Staff Credentials', staff, 'staff')}
-        ${renderTable('+2 1st Year Student Credentials', firstYear, '+2 1st year')}
-        ${renderTable('+2 2nd Year Student Credentials', secondYear, '+2 2nd year')}
-        ${otherStudents.length > 0 ? renderTable('Other Student Credentials', otherStudents, 'other') : ''}
 
         <h3 class="text-lg font-bold mb-4 mt-8 text-gray-800 dark:text-white">Print Credential Slips</h3>
         <div class="glass-card p-6 mb-6">
@@ -2453,7 +2447,7 @@ window.searchStudentCredentials = () => {
                     <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
                         <td class="px-6 py-4 font-mono">${u.id}</td>
                         <td class="px-6 py-4 font-medium text-gray-900 dark:text-white">${u.name}</td>
-                        <td class="px-6 py-4 font-mono text-gray-900 dark:text-white">${u.password ? 'Encrypted' : '<span class="text-red-500">Not Set</span>'}</td>
+                        <td class="px-6 py-4 font-mono text-gray-900 dark:text-white">${u.password || '<span class="text-red-500">Not Set</span>'}</td>
                         <td class="px-6 py-4 text-right whitespace-nowrap">
                             <button onclick="resetPassword('${u._id || u.id}', '${u.year || ''}')" class="text-blue-500 hover:text-blue-700 mr-2" title="Reset Password">
                                 <i class="fas fa-redo-alt"></i> Reset
@@ -2660,7 +2654,7 @@ window.printCredentialSlips = (groupId) => {
                             <div class="slip-body">
                                 <div class="info-row"><span class="info-label">Name:</span> <span class="info-value">${u.name}</span></div>
                                 <div class="info-row"><span class="info-label">User ID:</span> <span class="info-value font-mono">${u.id}</span></div>
-                                <div class="info-row"><span class="info-label">Password:</span> <span class="info-value font-mono">${u.password ? "Encrypted" : "Not Set"}</span></div>
+                                <div class="info-row"><span class="info-label">Password:</span> <span class="info-value font-mono">${u.password || "Not Set"}</span></div>
                                 ${u.role === 'student' ? `<div class="info-row"><span class="info-label">Year/Class:</span> <span class="info-value">${u.year || 'N/A'}</span></div>` : ''}
                             </div>
                             <div class="slip-footer">

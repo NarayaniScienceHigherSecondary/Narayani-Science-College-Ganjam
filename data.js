@@ -123,7 +123,9 @@ socket.on('force_logout_user', (userId) => {
 });
 
 socket.on('force_logout', () => {
-    if (window.logout) window.logout();
+    sessionStorage.removeItem('cms_currentUser');
+    sessionStorage.removeItem('cms_token');
+    window.location.reload();
 });
 
 // Helper functions for DB access
