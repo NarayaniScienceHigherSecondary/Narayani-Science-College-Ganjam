@@ -314,7 +314,6 @@ async function login(e) {
             if(window.socket) window.socket.emit('get_full_state', { token: result.token });
 
             setTimeout(() => {
-                closeLoginModal();
                 // Check if staff is Librarian
                 if (currentUser.role === 'staff') {
                     const staffRecord = DB && typeof DB.getStaff === 'function' ? DB.getStaff().find(s => s.id === currentUser.id) : null;
