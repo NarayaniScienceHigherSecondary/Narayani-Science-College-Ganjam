@@ -310,18 +310,23 @@ async function login(e) {
             sessionStorage.setItem('cms_currentUser', JSON.stringify(result.user));
             sessionStorage.setItem('cms_token', result.token);
             showToast('Login successful!');
-            
-            // Check if staff is Librarian
-            if (currentUser.role === 'staff') {
-                const staffRecord = DB && typeof DB.getStaff === 'function' ? DB.getStaff().find(s => s.id === currentUser.id) : null;
-                if (staffRecord && staffRecord.designation && staffRecord.designation.toLowerCase() === 'librarian') {
-                    currentUser.designation = 'Librarian';
-                    navigate('librarian');
-                    return;
+            // Re-fetch state with token to get restricted data
+            if(window.socket) window.socket.emit('get_full_state', { token: result.token });
+
+            setTimeout(() => {
+                closeLoginModal();
+                // Check if staff is Librarian
+                if (currentUser.role === 'staff') {
+                    const staffRecord = DB && typeof DB.getStaff === 'function' ? DB.getStaff().find(s => s.id === currentUser.id) : null;
+                    if (staffRecord && staffRecord.designation && staffRecord.designation.toLowerCase() === 'librarian') {
+                        currentUser.designation = 'Librarian';
+                        navigate('librarian');
+                        return;
+                    }
                 }
-            }
-            
-            navigate(currentUser.role);
+                
+                navigate(currentUser.role);
+            }, 500);
         } else {
             showToast(result.error || 'Invalid User ID or Password', 'error');
         }

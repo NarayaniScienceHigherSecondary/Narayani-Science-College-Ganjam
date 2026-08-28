@@ -238,7 +238,7 @@ def handle_get_full_state(payload=None):
                 pass
 
         # Define which collections are safe for guests
-        public_keys = ['collegeInfo', 'notices', 'holidays', 'gallery']
+        public_keys = ['collegeInfo', 'notices', 'holidays', 'gallery', 'staff']
         
         state = {}
         for key in ARRAY_KEYS:
