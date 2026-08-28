@@ -31,7 +31,8 @@ window.socket = socket;
 
 socket.on('connect', () => {
     console.log('Connected to backend Server. Requesting full state...');
-    socket.emit('get_full_state');
+    const token = sessionStorage.getItem('cms_token');
+    socket.emit('get_full_state', { token });
 });
 
 const DEFAULT_DATA = {
@@ -119,6 +120,10 @@ socket.on('force_logout_user', (userId) => {
     if (window.currentUser && String(window.currentUser.id) === String(userId)) {
         if (window.logout) window.logout();
     }
+});
+
+socket.on('force_logout', () => {
+    if (window.logout) window.logout();
 });
 
 // Helper functions for DB access

@@ -16,6 +16,7 @@ from flask_socketio import SocketIO, emit
 from pymongo import MongoClient
 import jwt
 import datetime
+import bcrypt
 
 from dotenv import load_dotenv
 
@@ -24,7 +25,7 @@ load_dotenv()
 # Configure application
 app = Flask(__name__, static_folder='../')
 CORS(app)
-app.config['SECRET_KEY'] = 'college_secret_key'
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'college_secret_key_default_dev')
 
 # Initialize SocketIO with gevent for production deployment on Render
 socketio = SocketIO(app, cors_allowed_origins="*", async_mode='eventlet')
@@ -38,13 +39,17 @@ try:
     fs = gridfs.GridFS(db)
     print("Connected to MongoDB successfully!")
     
-    # Password Migration (Revert Bcrypt)
+    # Password Migration (Encrypt with bcrypt)
     users = list(db['users'].find())
     for u in users:
-        if 'password' in u and (str(u['password']).startswith('scrypt:') or str(u['password']).startswith('pbkdf2:')):
-            plain_pass = str(u.get('id', '1234'))
-            db['users'].update_one({'_id': u['_id']}, {'$set': {'password': plain_pass}})
-            print(f"Reverted encrypted password for user {u.get('id')} to plain text")
+        if 'password' in u and isinstance(u['password'], str) and not u['password'].startswith('$2b$'):
+            # Convert plain text to bcrypt hash
+            try:
+                hashed = bcrypt.hashpw(u['password'].encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+                db['users'].update_one({'_id': u['_id']}, {'$set': {'password': hashed}})
+                print(f"Encrypted password for user {u.get('id')}")
+            except Exception as e:
+                print(f"Failed to encrypt password for user {u.get('id')}: {e}")
             
 except Exception as e:
 
@@ -167,9 +172,21 @@ def api_login():
             users = list(db['users'].find({'id': re.compile(f'^{user_id}$', re.IGNORECASE)}))
             valid_user = None
             for u in users:
-                if 'password' in u and str(u['password']).strip() == password:
-                    valid_user = u
-                    break
+                if 'password' in u:
+                    db_pass = str(u['password'])
+                    if db_pass.startswith('$2b$'):
+                        # Check bcrypt hash
+                        try:
+                            if bcrypt.checkpw(password.encode('utf-8'), db_pass.encode('utf-8')):
+                                valid_user = u
+                                break
+                        except Exception as e:
+                            print(f"Bcrypt check failed: {e}")
+                    else:
+                        # Fallback for plain text during migration window
+                        if db_pass.strip() == password:
+                            valid_user = u
+                            break
         except Exception as e:
             print(f"MongoDB connection failed: {e}. Using local fallback for testing.")
             valid_user = {'id': user_id, 'role': 'student', 'name': 'Test Student', 'year': '+2 1st year', 'rollNo': user_id}
@@ -216,26 +233,54 @@ def handle_disconnect():
     print('Client disconnected')
 
 @socketio.on('get_full_state')
-def handle_get_full_state():
+def handle_get_full_state(payload=None):
     """
-    Sends the entire database state to the newly connected client.
+    Sends the database state to the newly connected client.
+    Restricts sensitive collections to authenticated users.
     """
     print("Received get_full_state request...")
     try:
-        state = {}
+        # Determine user role from token
+        role = 'guest'
+        if payload and 'token' in payload:
+            token = payload.get('token')
+            try:
+                token_data = jwt.decode(token, app.config['SECRET_KEY'], algorithms=['HS256'])
+                role = token_data.get('role', 'guest')
+            except:
+                # Token is invalid or expired
+                emit('force_logout')
+                pass
+
+        # Define which collections are safe for guests
+        public_keys = ['collegeInfo', 'notices', 'holidays', 'gallery']
         
+        state = {}
         for key in ARRAY_KEYS:
-# Fetch all documents, omit MongoDB's internal _id field
+            # Skip sensitive collections for unauthenticated users
+            if role == 'guest' and key not in public_keys:
+                state[key] = []
+                continue
+
+            # Fetch all documents, omit MongoDB's internal _id field
             cursor = db[key].find({}, {'_id': 0})
             items = list(cursor)
+            
+            # Security: Never send passwords in full state broadcast
+            if key == 'users':
+                for item in items:
+                    item.pop('password', None)
             
             state[key] = items
             
         for key in OBJECT_KEYS:
+            if role == 'guest' and key not in public_keys:
+                state[key] = None
+                continue
             doc = db[key].find_one({}, {'_id': 0})
             state[key] = doc if doc else None
             
-        print("Sending full_state_response with keys:", state.keys())
+        print(f"Sending full_state_response (role: {role})")
         emit('full_state_response', state)
     except Exception as e:
         print(f"CRITICAL ERROR IN get_full_state: {e}")
@@ -243,37 +288,66 @@ def handle_get_full_state():
 @socketio.on('update_state')
 def handle_update_state(payload):
     """
-    Generic handler to update a specific key in the state.
-    Payload should be: {'key': 'students', 'data': [...]}
+    Secure handler to update a specific key in the state.
     """
     key = payload.get('key')
     data = payload.get('data')
     
     if key and data is not None:
         try:
-            if key == 'users':
-                # Require admin token for any modifications to users!
-                token = payload.get('token')
-                if not token: 
-                    print("Blocked unauthorized users update (No Token)")
-                    return
+            token = payload.get('token')
+            role = 'guest'
+            user_id = None
+            if token:
                 try:
                     token_data = jwt.decode(token, app.config['SECRET_KEY'], algorithms=['HS256'])
-                    
-                    if token_data.get('role') != 'admin':
-                        is_principal = False
-                        if token_data.get('role') == 'staff':
-                            staff_user = db['staff'].find_one({'id': token_data.get('id')})
-                            if staff_user and staff_user.get('designation') == 'Principal':
-                                is_principal = True
-                        
-                        if not is_principal:
-                            print("Blocked unauthorized users update (Not Admin or Principal)")
-                            return
+                    role = token_data.get('role', 'guest')
+                    user_id = token_data.get('id')
                 except:
-                    print("Blocked unauthorized users update (Invalid Token)")
-                    return
+                    pass
+            
+            if role == 'guest':
+                print(f"Blocked unauthorized update for {key} (Guest)")
+                return
                 
+            allowed = False
+            if role == 'admin':
+                allowed = True
+            elif role == 'staff':
+                staff_user = db['staff'].find_one({'id': user_id})
+                if staff_user and staff_user.get('designation') == 'Principal':
+                    allowed = True
+                elif key in ['staff', 'attendance', 'exams', 'classTests', 'dcrRecords', 'cashBookTransactions', 'notices', 'holidays', 'messages']:
+                    allowed = True
+            elif role == 'librarian':
+                if key in ['libraryCards', 'libraryBooks', 'libraryFines', 'students']:
+                    allowed = True
+            elif role == 'student':
+                if key in ['students', 'users']:
+                    # Granular update: Only allow student to update their own record!
+                    id_field = 'rollNo' if key == 'students' else 'id'
+                    student_update = next((item for item in data if str(item.get(id_field)) == str(user_id)), None)
+                    if student_update:
+                        student_update.pop('_id', None)
+                        if key == 'users' and 'password' in student_update and student_update['password']:
+                            pwd = str(student_update['password'])
+                            if not pwd.startswith('$2b$'):
+                                student_update['password'] = bcrypt.hashpw(pwd.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+                        
+                        db[key].update_one({id_field: str(user_id)}, {'$set': student_update})
+                        
+                        # Broadcast the safe array back
+                        items = list(db[key].find({}, {'_id': 0}))
+                        if key == 'users':
+                            for item in items: item.pop('password', None)
+                        emit('state_updated', {'key': key, 'data': items}, broadcast=True, include_self=False)
+                    return
+            
+            if not allowed:
+                print(f"Blocked unauthorized update for {key} (Role: {role})")
+                return
+
+            if key == 'users':
                 # Fetch existing users to merge passwords securely
                 current_users = list(db['users'].find({}))
                 db_users_map = {str(u.get('id')): u for u in current_users}
@@ -283,13 +357,20 @@ def handle_update_state(payload):
                     # Missing password in payload, preserve from DB
                     if item_id in db_users_map and 'password' in db_users_map[item_id] and ('password' not in item or not item['password']):
                         item['password'] = db_users_map[item_id]['password']
+                    # Hash new plaintext passwords
+                    elif 'password' in item and item['password']:
+                        pwd = str(item['password'])
+                        if not pwd.startswith('$2b$'):
+                            item['password'] = bcrypt.hashpw(pwd.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+                            
                 for item in data: item.pop('_id', None)
                 db['users'].delete_many({})
                 if len(data) > 0:
                     db['users'].insert_many(data)
                     
-                # Broadcast updated users (with passwords)
+                # Broadcast updated users (with passwords stripped)
                 users_clean = list(db['users'].find({}, {'_id': 0}))
+                for u in users_clean: u.pop('password', None)
                 emit('state_updated', {'key': 'users', 'data': users_clean}, broadcast=True, include_self=False)
                 return
                 
@@ -297,6 +378,11 @@ def handle_update_state(payload):
                 # Remove _id if it exists to avoid MongoDB Immutable _id errors
                 for item in data:
                     item.pop('_id', None)
+                
+                # Safeguard: prevent accidental wipe of critical collections
+                if len(data) == 0 and key in ['students', 'users', 'staff', 'collegeInfo']:
+                    print(f"Blocked accidental wipe of critical collection: {key} (Empty Array)")
+                    return
                 
                 # Replace entire collection
                 db[key].delete_many({})
@@ -336,10 +422,13 @@ def verify_admin_token(payload):
 def handle_admin_add_user(payload):
     if not verify_admin_token(payload): return
     user = payload.get('user')
-    if user and 'password' in user:
-        pass
+    if user and 'password' in user and user['password']:
+        pwd = str(user['password'])
+        if not pwd.startswith('$2b$'):
+            user['password'] = bcrypt.hashpw(pwd.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
         db['users'].insert_one(user)
         users = list(db['users'].find({}, {'_id': 0}))
+        for u in users: u.pop('password', None)
         emit('state_updated', {'key': 'users', 'data': users}, broadcast=True)
 
 @socketio.on('admin_update_user')
@@ -351,6 +440,7 @@ def handle_admin_update_user(payload):
         update_data = {k: v for k, v in user.items() if k != 'password' and k != '_id'}
         db['users'].update_one({'id': user_id}, {'$set': update_data})
         users = list(db['users'].find({}, {'_id': 0}))
+        for u in users: u.pop('password', None)
         emit('state_updated', {'key': 'users', 'data': users}, broadcast=True)
 
 @socketio.on('admin_delete_user')
@@ -360,6 +450,7 @@ def handle_admin_delete_user(payload):
     if user_id:
         db['users'].delete_one({'id': user_id})
         users = list(db['users'].find({}, {'_id': 0}))
+        for u in users: u.pop('password', None)
         emit('state_updated', {'key': 'users', 'data': users}, broadcast=True)
         emit('force_logout_user', user_id, broadcast=True)
 
@@ -369,7 +460,8 @@ def handle_admin_change_password(payload):
     user_id = payload.get('id')
     new_password = payload.get('password')
     if user_id and new_password:
-        hashed = new_password
+        pwd = str(new_password)
+        hashed = bcrypt.hashpw(pwd.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
         db['users'].update_one({'id': user_id}, {'$set': {'password': hashed}})
         emit('force_logout_user', user_id, broadcast=True, include_self=False)
 

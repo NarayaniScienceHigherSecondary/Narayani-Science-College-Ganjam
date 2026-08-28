@@ -377,9 +377,11 @@ function renderAdminStudents() {
         }
     });
 
+    const sortRoll = (a, b) => String(a.rollNo).localeCompare(String(b.rollNo), undefined, {numeric: true});
+    
     // Default legacy students to 1st year if missing
-    const firstYearStudents = uniqueStudents.filter(s => !s.year || s.year === '+2 1st year');
-    const secondYearStudents = uniqueStudents.filter(s => s.year === '+2 2nd year');
+    const firstYearStudents = uniqueStudents.filter(s => !s.year || s.year === '+2 1st year').sort(sortRoll);
+    const secondYearStudents = uniqueStudents.filter(s => s.year === '+2 2nd year').sort(sortRoll);
 
     const generateTableRows = (list) => {
         if(list.length === 0) return `<tr><td colspan="4" class="px-6 py-8 text-center text-gray-500">No students found in this batch.</td></tr>`;
@@ -2347,7 +2349,7 @@ function renderAdminCredentials() {
                         <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
                             <td class="px-6 py-4 font-mono">${u.id}</td>
                             <td class="px-6 py-4 font-medium text-gray-900 dark:text-white">${u.name}</td>
-                            <td class="px-6 py-4 font-mono text-gray-900 dark:text-white">${u.password}</td>
+                            <td class="px-6 py-4 font-mono text-gray-900 dark:text-white">${u.password ? 'Encrypted' : '<span class="text-red-500">Not Set</span>'}</td>
                             <td class="px-6 py-4 text-right whitespace-nowrap">
                                 <button onclick="resetPassword('${u._id || u.id}', '${u.year || ''}')" class="text-blue-500 hover:text-blue-700 mr-2" title="Reset Password">
                                     <i class="fas fa-redo-alt"></i> Reset
@@ -2448,7 +2450,7 @@ window.searchStudentCredentials = () => {
                     <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
                         <td class="px-6 py-4 font-mono">${u.id}</td>
                         <td class="px-6 py-4 font-medium text-gray-900 dark:text-white">${u.name}</td>
-                        <td class="px-6 py-4 font-mono text-gray-900 dark:text-white">${u.password}</td>
+                        <td class="px-6 py-4 font-mono text-gray-900 dark:text-white">${u.password ? 'Encrypted' : '<span class="text-red-500">Not Set</span>'}</td>
                         <td class="px-6 py-4 text-right whitespace-nowrap">
                             <button onclick="resetPassword('${u._id || u.id}', '${u.year || ''}')" class="text-blue-500 hover:text-blue-700 mr-2" title="Reset Password">
                                 <i class="fas fa-redo-alt"></i> Reset
@@ -2655,7 +2657,7 @@ window.printCredentialSlips = (groupId) => {
                             <div class="slip-body">
                                 <div class="info-row"><span class="info-label">Name:</span> <span class="info-value">${u.name}</span></div>
                                 <div class="info-row"><span class="info-label">User ID:</span> <span class="info-value font-mono">${u.id}</span></div>
-                                <div class="info-row"><span class="info-label">Password:</span> <span class="info-value font-mono">${u.password}</span></div>
+                                <div class="info-row"><span class="info-label">Password:</span> <span class="info-value font-mono">${u.password ? "Encrypted" : "Not Set"}</span></div>
                                 ${u.role === 'student' ? `<div class="info-row"><span class="info-label">Year/Class:</span> <span class="info-value">${u.year || 'N/A'}</span></div>` : ''}
                             </div>
                             <div class="slip-footer">
