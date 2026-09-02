@@ -998,7 +998,12 @@ window.generateAttendanceList = () => {
         return;
     }
 
-    const uniqueStudents = Array.from(new Map(filteredStudents.map(s => [s.rollNo, s])).values());
+    const uniqueStudents = Array.from(new Map(filteredStudents.map(s => [s.rollNo, s])).values())
+        .sort((a, b) => {
+            const numA = parseInt(String(a.rollNo).replace(/\D/g, '')) || 0;
+            const numB = parseInt(String(b.rollNo).replace(/\D/g, '')) || 0;
+            return numA - numB;
+        });
     const grid = document.getElementById('attStudentsGrid');
     grid.innerHTML = uniqueStudents.map(s => {
         const existingStatus = existingLog && existingLog.records ? existingLog.records[s.rollNo] : null;
@@ -1178,7 +1183,13 @@ window.openTestMarksModal = function(id) {
     
     document.getElementById('testMarksTitle').innerText = `Marks for ${test.subjectName} (Max: ${test.totalMarks})`;
     const tbody = document.getElementById('testMarksBody');
-    const students = DB.getStudents().filter(s => !test.targetYear || s.year === test.targetYear);
+    const students = DB.getStudents()
+        .filter(s => !test.targetYear || s.year === test.targetYear)
+        .sort((a, b) => {
+            const numA = parseInt(String(a.rollNo).replace(/\D/g, '')) || 0;
+            const numB = parseInt(String(b.rollNo).replace(/\D/g, '')) || 0;
+            return numA - numB;
+        });
     
     tbody.innerHTML = students.map(s => {
         const mark = test.results[s.rollNo] !== undefined ? test.results[s.rollNo] : '';

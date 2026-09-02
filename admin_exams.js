@@ -286,6 +286,13 @@ function manageExam(id) {
         }
     });
     
+    // Sort students by numerical roll number for easier tabulation
+    students.sort((a, b) => {
+        const numA = parseInt(String(a.rollNo).replace(/\D/g, '')) || 0;
+        const numB = parseInt(String(b.rollNo).replace(/\D/g, '')) || 0;
+        return numA - numB;
+    });
+    
     const content = `
     <div>
         <div class="flex items-center mb-6">
