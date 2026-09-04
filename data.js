@@ -19,6 +19,7 @@ window._state = {
     gallery: [],
     moneyReceipts: [],
     messages: [],
+    timetables: [],
     pendingResets: { dcr: null, cashbook: null }
 };
 
@@ -197,7 +198,10 @@ const DB = {
     getLibraryBooks: () => DB.get('libraryBooks') || [],
     getLibraryFines: () => DB.get('libraryFines') || [],
     getMoneyReceipts: () => DB.get('moneyReceipts') || [],
+    getScholarships: () => DB.get('scholarships') || [],
+    getGallery: () => DB.get('gallery') || [],
     getMessages: () => DB.get('messages') || [],
+    getTimetables: () => DB.get('timetables') || [],
 
     // --- Messages ---
     addMessage: (msg) => {
@@ -702,6 +706,15 @@ generateLibraryCard: (cardId) => {
         receipts = receipts.filter(r => r.receiptNumber !== receiptNumber);
         DB.set('moneyReceipts', receipts);
     },
+    
+    // --- Timetables ---
+    addTimetable: (timetable) => {
+        let timetables = DB.getTimetables();
+        timetables = timetables.filter(t => t.id !== timetable.id);
+        timetables.push(timetable);
+        DB.set('timetables', timetables);
+    },
+    
     deleteAllMoneyReceipts: (filterClass = 'all') => {
         if (filterClass === 'all') {
             DB.set('moneyReceipts', []);

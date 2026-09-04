@@ -119,7 +119,7 @@ ARRAY_KEYS = [
     'attendance', 'exams', 'classTests', 'dcrSettings', 
     'dcrRecords', 'cashBookTransactions', 'scholarships', 'gallery',
     'libraryCards', 'libraryBooks', 'libraryFines', 'moneyReceipts',
-    'messages'
+    'messages', 'timetables'
 ]
 OBJECT_KEYS = ['collegeInfo', 'cashBookSettings', 'pendingResets']
 

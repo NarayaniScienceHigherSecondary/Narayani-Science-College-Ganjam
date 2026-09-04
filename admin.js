@@ -76,6 +76,9 @@ function renderAdminLayout(content) {
                     <button onclick="navigate('admin_statement')" class="w-full text-left px-4 py-2.5 rounded-lg hover:bg-blue-50 hover:text-primary dark:hover:bg-gray-700 transition-colors text-gray-600 dark:text-gray-300 ${window.currentAdminView === 'statement' ? 'bg-blue-50 text-primary dark:bg-gray-700' : ''}">
                         <i class="fas fa-file-invoice w-6"></i> Question Paper Statement
                     </button>
+                    <button onclick="navigate('admin_timetable')" class="w-full text-left px-4 py-2.5 rounded-lg hover:bg-blue-50 hover:text-primary dark:hover:bg-gray-700 transition-colors text-gray-600 dark:text-gray-300 ${window.currentAdminView === 'timetable' ? 'bg-blue-50 text-primary dark:bg-gray-700' : ''}">
+                        <i class="fas fa-calendar-alt w-6"></i> Timetables
+                    </button>
                     <button onclick="navigate('admin_credentials')" class="w-full text-left px-4 py-2.5 rounded-lg hover:bg-blue-50 hover:text-primary dark:hover:bg-gray-700 transition-colors text-gray-600 dark:text-gray-300">
                         <i class="fas fa-key w-6"></i> Credentials
                     </button>

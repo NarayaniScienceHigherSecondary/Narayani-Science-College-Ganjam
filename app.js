@@ -436,6 +436,9 @@ function navigate(viewName, params = {}, force = false) {
         case 'admin_statement':
             setAppContent(renderAdminLayout(renderAdminStatement()), force);
             break;
+        case 'admin_timetable':
+            setAppContent(renderAdminLayout(renderAdminTimetable()), force);
+            break;
         case 'admin_attendance':
             content = renderAdminAttendance();
             setAppContent(renderAdminLayout(content), force);

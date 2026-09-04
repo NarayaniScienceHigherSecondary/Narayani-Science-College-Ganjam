@@ -77,7 +77,7 @@ function renderStudentDashboard() {
                 mainContent = renderStudentResultsView(student);
                 break;
             case 'timetable':
-                mainContent = `<div class="p-8 text-center text-gray-500 glass-card">Timetable Feature Coming Soon...</div>`;
+                mainContent = renderStudentTimetableView(student);
                 break;
             case 'notices':
                 mainContent = renderStudentNoticesFull();
@@ -845,6 +845,88 @@ function handleProfileUpdate(e) {
     
     // Refresh current view
     navigateStudent('information');
+}
+
+// 7. Timetable
+function renderStudentTimetableView(student) {
+    const timetables = DB.getTimetables().filter(t => t.year === student.year && t.isPublished);
+    
+    if (timetables.length === 0) {
+        return `
+        <div class="mb-6">
+            <h2 class="text-2xl font-bold text-gray-800 dark:text-white">Class Timetable</h2>
+            <p class="text-sm text-gray-500">Your weekly schedule</p>
+        </div>
+        <div class="glass-card p-12 text-center text-gray-500 dark:text-gray-400">
+            <i class="fas fa-calendar-times text-4xl mb-4 text-gray-300 dark:text-gray-600"></i>
+            <p class="text-lg">No timetable published for your year yet.</p>
+        </div>
+        `;
+    }
+
+    // Usually there's only one active timetable per year, but we'll show the most recent if multiple
+    const tt = timetables[timetables.length - 1];
+    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    
+    let ths = '<th class="px-4 py-3 font-semibold text-center border-r dark:border-gray-700 w-32 bg-gray-100 dark:bg-gray-800">Day</th>';
+    for(let i=0; i<tt.periods; i++) {
+        ths += `<th class="px-4 py-3 font-semibold text-center min-w-[120px] bg-gray-100 dark:bg-gray-800 border-r dark:border-gray-700">Period ${i+1}</th>`;
+    }
+
+    const rows = days.map(day => {
+        let cells = `<td class="px-4 py-4 font-bold border-r dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 text-gray-800 dark:text-gray-200">${day}</td>`;
+        for(let i=0; i<tt.periods; i++) {
+            const cell = tt.grid[day][i];
+            cells += `
+                <td class="p-3 border-r border-b dark:border-gray-700 text-center hover:bg-gray-50 dark:hover:bg-gray-800/50 transition">
+                    ${cell.subject ? `
+                        <div class="font-bold text-gray-800 dark:text-white text-sm mb-1">${cell.subject}</div>
+                        <div class="text-xs text-primary font-medium mb-1">${cell.teacher}</div>
+                        <div class="text-[10px] text-gray-400 font-mono bg-gray-100 dark:bg-gray-800 inline-block px-1 rounded">${cell.time}</div>
+                    ` : '<span class="text-gray-300 dark:text-gray-600">-</span>'}
+                </td>
+            `;
+        }
+        return `<tr>${cells}</tr>`;
+    }).join('');
+
+    return `
+    <div class="mb-6 flex justify-between items-center">
+        <div>
+            <h2 class="text-2xl font-bold text-gray-800 dark:text-white">Class Timetable</h2>
+            <p class="text-sm text-gray-500">${tt.year} | ${tt.session} | ${tt.courseClass}</p>
+        </div>
+        <button onclick="window.print()" class="px-4 py-2 bg-blue-50 text-blue-600 border border-blue-200 dark:bg-blue-900/30 dark:border-blue-800/50 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/50 transition shadow-sm font-medium flex items-center">
+            <i class="fas fa-print mr-2"></i> Print
+        </button>
+    </div>
+
+    <style>
+        @media print {
+            body * { visibility: hidden; }
+            #printable-timetable, #printable-timetable * { visibility: visible; }
+            #printable-timetable { position: absolute; left: 0; top: 0; width: 100%; }
+            @page { size: landscape; }
+        }
+    </style>
+
+    <div class="glass-card overflow-hidden shadow-lg" id="printable-timetable">
+        <div class="p-4 border-b dark:border-gray-700 bg-white dark:bg-gray-800 flex justify-between items-center hidden print:flex">
+            <h2 class="text-xl font-bold">${DB.getCollegeInfo().name}</h2>
+            <h3 class="text-lg">Class Timetable: ${tt.year}</h3>
+        </div>
+        <div class="overflow-x-auto custom-scrollbar">
+            <table class="w-full text-left text-sm border-collapse">
+                <thead class="text-gray-700 dark:text-gray-200 border-b dark:border-gray-700">
+                    <tr>${ths}</tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                    ${rows}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    `;
 }
 
 window.validateOptionals = function(prefix) {

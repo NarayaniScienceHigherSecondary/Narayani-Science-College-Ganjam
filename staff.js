@@ -82,6 +82,7 @@ function renderStaffDashboard() {
         { id: 'inbox', icon: 'fa-envelope', label: `Inbox ${inboxBadge}`, condition: true },
         { id: 'attendance', icon: 'fa-clipboard-check', label: 'Attendance', condition: isTeaching },
         { id: 'tests', icon: 'fa-file-alt', label: 'Class Tests', condition: isTeaching },
+        { id: 'timetables', icon: 'fa-clock', label: 'Timetables', condition: true },
         { id: 'notices', icon: 'fa-bullhorn', label: 'Notices', condition: true },
         { id: 'principal', icon: 'fa-crown', label: 'Principal Powers', condition: isPrincipal },
         { id: 'logout', icon: 'fa-sign-out-alt', label: 'Logout', condition: true, isLogout: true }
@@ -178,6 +179,7 @@ function renderStaffContent(staff, isTeaching, isPeon, isPrincipal) {
         case 'notices': return renderStaffNotices(isTeaching);
         case 'attendance': return renderStaffAttendance(isTeaching);
         case 'tests': return renderStaffTests(isTeaching);
+        case 'timetables': return renderStaffTimetables();
         case 'principal': return renderStaffPrincipalPowers(isPrincipal);
         default: return renderStaffDashboardHome(staff, isTeaching, isPeon);
     }
@@ -221,6 +223,15 @@ function renderStaffDashboardHome(staff, isTeaching, isPeon) {
                 <div>
                     <h3 class="font-bold text-gray-800 dark:text-white">Notices</h3>
                     <p class="text-sm text-gray-500">${DB.getNotices().length} Notices available</p>
+                </div>
+            </div>
+            <div class="glass-card p-6 flex items-center hover:shadow-lg transition cursor-pointer" onclick="navigateStaff('timetables')">
+                <div class="w-12 h-12 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-xl mr-4">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-gray-800 dark:text-white">Timetables</h3>
+                    <p class="text-sm text-gray-500">View class schedules</p>
                 </div>
             </div>
             
@@ -1336,3 +1347,91 @@ document.addEventListener('change', function(e) {
             subjects.map(s => `<option value="${s}">${s}</option>`).join('');
     }
 });
+
+// --- TIMETABLES ---
+function renderStaffTimetables() {
+    const timetables = DB.getTimetables().filter(t => t.isPublished);
+
+    if (timetables.length === 0) {
+        return `
+        <div class="mb-6">
+            <h2 class="text-2xl font-bold text-gray-800 dark:text-white">Class Timetables</h2>
+            <p class="text-sm text-gray-500">View schedules</p>
+        </div>
+        <div class="glass-card p-12 text-center text-gray-500 dark:text-gray-400">
+            <i class="fas fa-calendar-times text-4xl mb-4 text-gray-300 dark:text-gray-600"></i>
+            <p class="text-lg">No timetables published yet.</p>
+        </div>
+        `;
+    }
+
+    const renderGrid = (tt) => {
+        const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        
+        let ths = '<th class="px-4 py-3 font-semibold text-center border-r dark:border-gray-700 w-32 bg-gray-100 dark:bg-gray-800">Day</th>';
+        for(let i=0; i<tt.periods; i++) {
+            ths += `<th class="px-4 py-3 font-semibold text-center min-w-[120px] bg-gray-100 dark:bg-gray-800 border-r dark:border-gray-700">Period ${i+1}</th>`;
+        }
+
+        const rows = days.map(day => {
+            let cells = `<td class="px-4 py-4 font-bold border-r dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 text-gray-800 dark:text-gray-200">${day}</td>`;
+            for(let i=0; i<tt.periods; i++) {
+                const cell = tt.grid[day][i];
+                cells += `
+                    <td class="p-3 border-r border-b dark:border-gray-700 text-center hover:bg-gray-50 dark:hover:bg-gray-800/50 transition">
+                        ${cell.subject ? `
+                            <div class="font-bold text-gray-800 dark:text-white text-sm mb-1">${cell.subject}</div>
+                            <div class="text-xs text-primary font-medium mb-1">${cell.teacher}</div>
+                            <div class="text-[10px] text-gray-400 font-mono bg-gray-100 dark:bg-gray-800 inline-block px-1 rounded">${cell.time}</div>
+                        ` : '<span class="text-gray-300 dark:text-gray-600">-</span>'}
+                    </td>
+                `;
+            }
+            return `<tr>${cells}</tr>`;
+        }).join('');
+
+        return `
+        <div class="glass-card overflow-hidden shadow-lg mb-8 printable-timetable" style="page-break-after: always;">
+            <div class="p-4 border-b dark:border-gray-700 bg-white dark:bg-gray-800 flex justify-between items-center">
+                <h3 class="text-lg font-bold">${tt.year} | ${tt.courseClass}</h3>
+                <span class="text-sm text-gray-500">${tt.session}</span>
+            </div>
+            <div class="overflow-x-auto custom-scrollbar">
+                <table class="w-full text-left text-sm border-collapse">
+                    <thead class="text-gray-700 dark:text-gray-200 border-b dark:border-gray-700">
+                        <tr>${ths}</tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                        ${rows}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        `;
+    };
+
+    return `
+    <div class="mb-6 flex justify-between items-center">
+        <div>
+            <h2 class="text-2xl font-bold text-gray-800 dark:text-white">Class Timetables</h2>
+            <p class="text-sm text-gray-500">View all class schedules</p>
+        </div>
+        <button onclick="window.print()" class="px-4 py-2 bg-blue-50 text-blue-600 border border-blue-200 dark:bg-blue-900/30 dark:border-blue-800/50 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/50 transition shadow-sm font-medium flex items-center">
+            <i class="fas fa-print mr-2"></i> Print All
+        </button>
+    </div>
+
+    <style>
+        @media print {
+            body * { visibility: hidden; }
+            #timetables-container, #timetables-container * { visibility: visible; }
+            #timetables-container { position: absolute; left: 0; top: 0; width: 100%; }
+            @page { size: landscape; }
+        }
+    </style>
+
+    <div id="timetables-container">
+        ${timetables.map(renderGrid).join('')}
+    </div>
+    `;
+}
