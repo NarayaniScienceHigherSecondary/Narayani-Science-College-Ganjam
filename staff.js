@@ -1277,7 +1277,11 @@ window.exportStudentCredentials = (targetYear) => {
         return showToast(`No student credentials found for ${targetYear}.`);
     }
     
-    users.sort((a, b) => a.id.localeCompare(b.id));
+    users.sort((a, b) => {
+        const numA = parseInt(String(a.id).replace(/\D/g, '')) || 0;
+        const numB = parseInt(String(b.id).replace(/\D/g, '')) || 0;
+        return numA - numB;
+    });
 
     let csv = `"Year","Roll No / ID","Name","System Password"\r\n`;
 

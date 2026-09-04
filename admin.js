@@ -1808,7 +1808,13 @@ window.exportAttendanceExcel = (date, targetYear, subjectName = '') => {
     csv += `Subject: ${subjectName || 'General'}\r\n\r\n`;
     csv += "Roll No,Student Name,Batch,Subject,Status\r\n";
     
-    Object.keys(att.records).forEach(rollNo => {
+    const rollNos = Object.keys(att.records).sort((a, b) => {
+        const numA = parseInt(String(a).replace(/\D/g, '')) || 0;
+        const numB = parseInt(String(b).replace(/\D/g, '')) || 0;
+        return numA - numB;
+    });
+
+    rollNos.forEach(rollNo => {
         const stu = students.find(s => s.rollNo === rollNo && (!att.targetYear || s.year === att.targetYear));
         const status = att.records[rollNo];
         const name = stu ? stu.name.replace(/"/g, '""') : 'Unknown';
@@ -2423,7 +2429,7 @@ window.searchStudentCredentials = () => {
     
     if(!roll) return showToast('Please enter a roll number');
     
-    const users = DB.getUsers().filter(u => u.role === 'student' && u.year === year && u.id === roll);
+    const users = DB.getUsers().filter(u => u.role === 'student' && (u.year || '').trim() === year.trim() && String(u.id).trim().toLowerCase() === String(roll).trim().toLowerCase());
     const container = document.getElementById('credSearchResultContainer');
     
     if(users.length === 0) {
@@ -2431,7 +2437,22 @@ window.searchStudentCredentials = () => {
         return;
     }
     
-    const u = users[0];
+    let rowsHtml = users.map(u => `
+        <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
+            <td class="px-6 py-4 font-mono">${u.id}</td>
+            <td class="px-6 py-4 font-medium text-gray-900 dark:text-white">${u.name}</td>
+            <td class="px-6 py-4 font-mono text-gray-900 dark:text-white">${u.password || '<span class="text-red-500">Not Set</span>'}</td>
+            <td class="px-6 py-4 text-right whitespace-nowrap">
+                <button onclick="resetPassword('${u._id || u.id}', '${u.year || ''}')" class="text-blue-500 hover:text-blue-700 mr-2" title="Reset Password">
+                    <i class="fas fa-redo-alt"></i> Reset
+                </button>
+                <button onclick="deleteSystemCredential('${u._id || u.id}', '${u.year || ''}')" class="text-red-500 hover:text-red-700" title="Delete Credential">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </td>
+        </tr>
+    `).join('');
+
     container.innerHTML = `
         <div class="glass-card overflow-hidden animate-fade-in">
             <div class="p-4 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 font-bold text-gray-800 dark:text-white">
@@ -2447,19 +2468,7 @@ window.searchStudentCredentials = () => {
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                        <td class="px-6 py-4 font-mono">${u.id}</td>
-                        <td class="px-6 py-4 font-medium text-gray-900 dark:text-white">${u.name}</td>
-                        <td class="px-6 py-4 font-mono text-gray-900 dark:text-white">${u.password || '<span class="text-red-500">Not Set</span>'}</td>
-                        <td class="px-6 py-4 text-right whitespace-nowrap">
-                            <button onclick="resetPassword('${u._id || u.id}', '${u.year || ''}')" class="text-blue-500 hover:text-blue-700 mr-2" title="Reset Password">
-                                <i class="fas fa-redo-alt"></i> Reset
-                            </button>
-                            <button onclick="deleteSystemCredential('${u._id || u.id}', '${u.year || ''}')" class="text-red-500 hover:text-red-700" title="Delete Credential">
-                                <i class="fas fa-trash"></i>
-                            </button>
-                        </td>
-                    </tr>
+                    ${rowsHtml}
                 </tbody>
             </table></div>
         </div>
@@ -2634,6 +2643,12 @@ window.printCredentialSlips = (groupId) => {
         showToast('No credentials found for this group.', 'error');
         return;
     }
+
+    targetUsers.sort((a, b) => {
+        const numA = parseInt(String(a.id).replace(/\D/g, '')) || 0;
+        const numB = parseInt(String(b.id).replace(/\D/g, '')) || 0;
+        return numA - numB;
+    });
 
     const collegeInfo = DB.getCollegeInfo();
     const collegeName = collegeInfo.name || "COLLEGE MANAGEMENT SYSTEM";

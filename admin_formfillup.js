@@ -317,12 +317,11 @@ window.exportFormFillUpToExcel = () => {
         return;
     }
     
-    // Sort by timestamp descending
+    // Sort by numerical roll number
     students.sort((a, b) => {
-        if (a.formFillUp.timestamp && b.formFillUp.timestamp) {
-            return new Date(b.formFillUp.timestamp) - new Date(a.formFillUp.timestamp);
-        }
-        return parseInt(a.rollNo) - parseInt(b.rollNo);
+        const numA = parseInt(String(a.rollNo).replace(/\D/g, '')) || 0;
+        const numB = parseInt(String(b.rollNo).replace(/\D/g, '')) || 0;
+        return numA - numB;
     });
 
     let csvContent = "data:text/csv;charset=utf-8,";

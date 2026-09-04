@@ -409,6 +409,25 @@ const DB = {
                 });
                 DB.set('libraryCards', cards);
             }
+            
+            // Auto-update users collection (credentials)
+            let users = DB.getUsers();
+            let userUpdated = false;
+            users.forEach(u => {
+                let match = false;
+                if (u._id && oldStudent._id) match = String(u._id) === String(oldStudent._id);
+                else match = u.role === 'student' && String(u.id) === String(oldStudent.rollNo) && (u.year || '') === (oldStudent.year || '');
+                
+                if (match) {
+                    u.name = newStudent.name;
+                    u.id = newStudent.rollNo;
+                    u.year = newStudent.year;
+                    userUpdated = true;
+                }
+            });
+            if (userUpdated) {
+                DB.set('users', users);
+            }
         }
     },
     addStaff: (staff) => {
