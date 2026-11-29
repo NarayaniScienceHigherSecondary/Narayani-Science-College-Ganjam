@@ -1,0 +1,1096 @@
+// ==========================================================================
+// Public Portal View & Interactivity - Based on Aska Science College Design
+// ==========================================================================
+
+window.currentSlideIndex = 0;
+window.sliderIntervalTimer = null;
+window.currentDepartmentIndex = 0;
+
+// Render the complete Public Portal Home Page
+window.renderPublicPortal = function(info, notices, holidays, gallery) {
+    info = info || DB.getCollegeInfo();
+    notices = notices || DB.getNotices();
+    holidays = holidays || DB.getHolidays();
+    gallery = gallery || DB.getGallery();
+
+    const showcaseImages = (info.showcaseImages && info.showcaseImages.length > 0) 
+        ? info.showcaseImages 
+        : [
+            { id: 'slide_1', url: 'images/gate.svg', title: 'College Main Gate', showEmblem: true },
+            { id: 'slide_2', url: 'images/gallery1.svg', title: 'Campus Event & YRC Day Celebration', showEmblem: false }
+        ];
+
+    const quickLinks = (info.quickLinks && info.quickLinks.length > 0) ? info.quickLinks : [];
+    const departments = (info.departments && info.departments.length > 0) ? info.departments : [];
+    const importantLinks = (info.importantLinks && info.importantLinks.length > 0) ? info.importantLinks : [];
+
+    // Filter notices: LATEST UPDATES shows ONLY notices with NEW tag (isNewTag === true)
+    const latestUpdates = notices.filter(n => n.isNewTag === true);
+
+    return `
+    <div class="public-portal" id="public-portal-root">
+        
+        <!-- Header / Masthead -->
+        <header class="masthead">
+            <div class="mast-brand">
+                <img class="crest" src="${info.logoUrl || '/api/image/6a775a38ea2eb01bf7f9ed39'}" alt="College Crest" onerror="this.src='images/logo.svg'">
+                <div class="mast-text">
+                    <h1>${info.name || 'Narayani Science Higher Secondary School , Athagadapatana'}</h1>
+                    <p class="odia" lang="or">${info.odiaName || 'ନାରାୟଣୀ ବିଜ୍ଞାନ ମହାବିଦ୍ୟାଳୟ , ଆଠଗଡ଼ପାଟଣା ଗଞ୍ଜାମ'}</p>
+                </div>
+            </div>
+        </header>
+
+        <!-- Sticky Navigation Bar -->
+        <nav class="navbar" aria-label="Main Navigation">
+            <div class="nav-container">
+                <div class="nav-mobile-bar">
+                    <button class="burger" id="asc-burger" aria-label="Toggle menu" aria-expanded="false" onclick="toggleAscMenu()">
+                        <div class="burger-lines">
+                            <span></span><span></span><span></span>
+                        </div>
+                        <span>MENU</span>
+                    </button>
+                </div>
+                <ul class="menu" id="asc-menu">
+                    <li><a href="#home" onclick="closeAscMenu()"><i class="fas fa-home md:hidden mr-2"></i> Home</a></li>
+                    <li><a href="#welcome" onclick="closeAscMenu()"><i class="fas fa-info-circle md:hidden mr-2"></i> About Us</a></li>
+                    <li><a href="#tiles" onclick="closeAscMenu()"><i class="fas fa-user-shield md:hidden mr-2"></i> Administration</a></li>
+                    <li><a href="#departments" onclick="closeAscMenu()"><i class="fas fa-graduation-cap md:hidden mr-2"></i> Departments</a></li>
+                    <li><a href="#notices" onclick="closeAscMenu()"><i class="fas fa-bullhorn md:hidden mr-2"></i> Notices</a></li>
+                    <li><a href="#quick" onclick="closeAscMenu()"><i class="fas fa-link md:hidden mr-2"></i> Quick Links</a></li>
+                    <li><a href="#gallery" onclick="closeAscMenu()"><i class="fas fa-images md:hidden mr-2"></i> Gallery</a></li>
+                    <li><a href="#contact" onclick="closeAscMenu()"><i class="fas fa-envelope md:hidden mr-2"></i> Contact</a></li>
+                    <li><a href="javascript:void(0)" onclick="closeAscMenu(); openPublicLoginModal();" class="nav-login-item"><i class="fas fa-sign-in-alt mr-2"></i> Login</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Main Image Showcase (1st Show / Slider) -->
+        <section class="slider" id="home" aria-label="Campus photos">
+            ${showcaseImages.map((slide, idx) => `
+                <div class="slide ${idx === 0 ? 'active' : ''}" data-index="${idx}">
+                    <img src="${slide.url}" alt="${slide.title || 'College campus view'}" onerror="this.src='images/gate.svg'">
+                    ${slide.showEmblem !== false ? `
+                        <div class="slide-emblem">
+                            <img src="${info.logoUrl || 'images/logo.svg'}" alt="College emblem">
+                        </div>
+                    ` : ''}
+                    ${slide.title ? `<div class="slide-title">${slide.title}</div>` : ''}
+                </div>
+            `).join('')}
+            <button class="arrow prev" onclick="navigateAscSlide(-1)" aria-label="Previous slide">&#10094;</button>
+            <button class="arrow next" onclick="navigateAscSlide(1)" aria-label="Next slide">&#10095;</button>
+            <div class="dots" id="asc-dots">
+                ${showcaseImages.map((_, idx) => `
+                    <button class="${idx === 0 ? 'on' : ''}" onclick="goToAscSlide(${idx})" aria-label="Slide ${idx + 1}"></button>
+                `).join('')}
+            </div>
+        </section>
+
+        <!-- Latest Updates Bar - ONLY displays notices with the NEW tag -->
+        <section class="updates" id="latest-updates-bar">
+            <h2 class="bar"><i class="fas fa-bolt mr-2 text-amber-400"></i> LATEST UPDATES</h2>
+            <div class="update-list">
+                ${latestUpdates.length > 0 ? latestUpdates.map(n => `
+                    <article class="update">
+                        <div class="flex items-center gap-2 flex-wrap mb-1">
+                            <span class="date">${n.date || 'Notice'} :</span>
+                            <span class="new-tag-pill"><i class="fas fa-fire mr-1"></i>NEW</span>
+                            ${n.noticeNumber ? `<span class="text-xs font-semibold text-gray-500">Ref: ${n.noticeNumber}</span>` : ''}
+                        </div>
+                        <p>
+                            <a href="javascript:void(0)" onclick="openPublicNoticeModal('${n.id}')" style="cursor:pointer;color:#1e293b;font-weight:700;">
+                                ${n.title}
+                            </a>
+                        </p>
+                    </article>
+                `).join('') : `
+                    <div class="p-4 text-center text-gray-500 italic text-sm">
+                        <i class="fas fa-info-circle mr-1 text-teal-600"></i> No new flagged notices at this moment. All official notifications remain accessible in the Notice Board below.
+                    </div>
+                `}
+            </div>
+        </section>
+
+        <!-- Running Announcement Marquee -->
+        <div class="marquee-row">
+            <span class="mega" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="#fff">
+                    <path d="M3 10v4h3l5 4V6L6 10zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/>
+                </svg>
+            </span>
+            <div class="marquee">
+                <span>${info.marqueeText || 'Welcome to Narayani Science Higher Secondary School  • Admissions and notices are published on this website • Verify your exam schedules and department updates regularly'}</span>
+            </div>
+        </div>
+        <div class="lace" aria-hidden="true"></div>
+
+        <!-- Action Tiles Section (4 Core Tiles: Administration, Course Offered, Anti-Ragging Committee, Scholarship) -->
+        <section class="wrap tiles-section" id="tiles">
+            <div class="tiles four-tiles">
+                <div class="tile t-slate" onclick="openActionTileModal('Administration')">
+                    <svg viewBox="0 0 64 64"><path d="M8 20V8h12M44 8h12v12M56 44v12H44M20 56H8V44"/><circle cx="32" cy="26" r="7"/><path d="M19 46c0-8 6-12 13-12s13 4 13 12z"/></svg>
+                    <span>Administration</span>
+                </div>
+                <div class="tile t-green" onclick="openActionTileModal('Course Offered')">
+                    <svg viewBox="0 0 64 64"><path d="M6 12h22c3 0 4 2 4 4v38c0-2-1-4-4-4H6zM58 12H36c-3 0-4 2-4 4v38c0-2 1-4 4-4h22z"/><path d="M12 20h14M12 27h14M12 34h14M38 20h14M38 27h14M38 34h14"/></svg>
+                    <span>Course Offered</span>
+                </div>
+                <div class="tile t-amber" onclick="openActionTileModal('Anti-Ragging Committee')">
+                    <svg viewBox="0 0 64 64"><circle cx="16" cy="14" r="5"/><circle cx="32" cy="14" r="5"/><circle cx="48" cy="14" r="5"/><path d="M6 30c0-6 4-9 10-9s10 3 10 9M22 30c0-6 4-9 10-9s10 3 10 9M38 30c0-6 4-9 10-9s10 3 10 9"/><circle cx="24" cy="40" r="5"/><circle cx="40" cy="40" r="5"/><path d="M14 56c0-7 4-10 10-10s10 3 10 10M30 56c0-7 4-10 10-10s10 3 10 10"/></svg>
+                    <span>Anti-Ragging Committee</span>
+                </div>
+                <div class="tile t-peach" onclick="openActionTileModal('Scholarship')">
+                    <svg viewBox="0 0 64 64"><path d="M32 8L6 20l26 12 26-12z"/><path d="M16 26v10c0 5 7 9 16 9s16-4 16-9V26M54 22v16"/><path d="M22 58c0-8 4-12 10-12s10 4 10 12"/></svg>
+                    <span>Scholarship</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Welcome to College Section -->
+        <section class="wrap welcome" id="welcome">
+            <h2 class="red-title">${info.welcomeTitle || 'Welcome to Narayani Science Higher Secondary School'}</h2>
+            <div class="welcome-text-content">
+                ${(info.welcomeText || '').split('\n\n').map(p => `<p>${p}</p>`).join('') || `
+                    <p>Narayani Science Higher Secondary School is located in the southern part of Odisha and is well connected by road to the important places of the State. Growth of towns and the spread of education have made it a centre of social and economic activity in the region.</p>
+                `}
+            </div>
+            <a class="readmore" href="javascript:void(0)" onclick="openWelcomeReadMoreModal()">&lt;&lt;<b>Read More</b>&gt;&gt;</a>
+        </section>
+
+        <!-- Principal I/C Section -->
+        <section class="wrap principal">
+            <h2 class="bar-sm">Principal I/C</h2>
+            <figure>
+                <img src="${info.principalImageUrl || '/api/image/6b0bb547b87f886124f86ad6'}" alt="Principal" onerror="this.src='images/principal.svg'">
+                <figcaption>PRINCIPAL</figcaption>
+            </figure>
+            <p class="pname">${info.principal || 'Mr. Pranaba Prasad Panda'}</p>
+            <p class="pqual">${info.principalQualification || 'M.A MPHILL'}</p>
+            <div class="pbtns">
+                <button class="btn dark" onclick="openPrincipalProfileModal()">View Profile</button>
+                <button class="btn plum" onclick="openPrincipalMessageModal()">Principal's Message</button>
+            </div>
+        </section>
+
+        <!-- Continuous Train-Type Notice Board Section -->
+        <section class="wrap notice-board-section" id="notices">
+            <div class="train-notice-box">
+                <div class="train-notice-header">
+                    <div class="train-title-group">
+                        <span class="train-icon"><i class="fas fa-bullhorn"></i></span>
+                        <div>
+                            <h3 class="train-title">COLLEGE NOTICE BOARD</h3>
+                            <p class="train-subtitle">Official notifications, circulars and student alerts (Continuous Feed)</p>
+                        </div>
+                    </div>
+                    <div class="train-controls">
+                        <span class="train-count-badge">${notices.length} Notices</span>
+                        <button class="train-btn" onclick="stepTrainNotice(-1)" title="Scroll Up" aria-label="Scroll Up">
+                            <i class="fas fa-chevron-up"></i>
+                        </button>
+                        <button class="train-btn" onclick="stepTrainNotice(1)" title="Scroll Down" aria-label="Scroll Down">
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <button class="train-btn train-pause-btn" id="trainPauseBtn" onclick="toggleTrainNoticeScroll()" title="Pause/Resume Feed" aria-label="Pause/Resume Feed">
+                            <i class="fas fa-pause"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="train-viewport custom-scrollbar" id="trainNoticeViewport" onmouseenter="pauseTrainNotice()" onmouseleave="resumeTrainNotice()" ontouchstart="pauseTrainNotice()" ontouchend="resumeTrainNotice()">
+                    <ul class="train-track" id="trainNoticeTrack">
+                        ${notices.length > 0 ? notices.map((n, idx) => `
+                            <li class="train-item" onclick="openPublicNoticeModal('${n.id}')">
+                                <div class="train-item-side">
+                                    <div class="train-cal">
+                                        <span class="train-cal-day">${(n.date || '').split('-')[2] || (idx + 1)}</span>
+                                        <span class="train-cal-month">${formatNoticeMonth(n.date)}</span>
+                                    </div>
+                                </div>
+                                <div class="train-item-main">
+                                    <div class="train-meta">
+                                        ${n.isNewTag ? `<span class="new-tag-pill"><i class="fas fa-fire mr-1"></i>NEW</span>` : ''}
+                                        ${n.noticeNumber ? `<span class="ref-badge">Ref: ${n.noticeNumber}</span>` : ''}
+                                        <span class="train-date"><i class="far fa-clock mr-1"></i>${n.date || 'Recent'}</span>
+                                        ${n.pinned ? `<span class="pinned-badge"><i class="fas fa-thumbtack mr-1"></i>Pinned</span>` : ''}
+                                    </div>
+                                    <h4 class="train-item-title">${n.title}</h4>
+                                    ${n.content ? `<p class="train-item-excerpt">${(n.content || '').substring(0, 160)}${(n.content || '').length > 160 ? '...' : ''}</p>` : ''}
+                                    ${n.attachmentName || n.attachmentData ? `
+                                        <div class="train-item-attach">
+                                            <i class="fas fa-paperclip text-teal-600 mr-1"></i>
+                                            <span>Attachment: ${n.attachmentName || 'Official Document'}</span>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                                <div class="train-item-arrow">
+                                    <i class="fas fa-chevron-right"></i>
+                                </div>
+                            </li>
+                        `).join('') : `
+                            <li class="train-item empty-notice">
+                                <div class="train-item-main text-center p-8 text-gray-500">
+                                    <i class="fas fa-folder-open text-4xl mb-2 text-teal-600"></i>
+                                    <p class="font-bold text-base">No college notices published yet.</p>
+                                </div>
+                            </li>
+                        `}
+                    </ul>
+                </div>
+                
+                <div class="train-footer">
+                    <span><i class="fas fa-info-circle mr-1"></i> Continuous train feed • Hover or touch to pause • Click notice to view &amp; download attachments</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Quick Links Section -->
+        <section class="wrap" id="quick">
+            <h2 class="sec">QUICK LINKS</h2>
+            <div class="qgrid">
+                ${quickLinks.map(q => `
+                    <a class="q" href="${q.url || '#'}" ${q.url && q.url.startsWith('http') ? 'target="_blank" rel="noopener"' : ''} onclick="${!q.url || q.url === '#' ? `handleQuickLinkClick('${q.title}')` : ''}">
+                        <i><i class="${q.icon || 'fas fa-link'}"></i></i>
+                        <span>${q.title}</span>
+                    </a>
+                `).join('')}
+            </div>
+        </section>
+
+        <!-- Departments Section -->
+        <section class="wrap" id="departments">
+            <h2 class="sec">DEPARTMENTS</h2>
+            <div class="dep-wrap">
+                <button class="dnav" id="dprev" onclick="navigateAscDepartment(-1)" aria-label="Previous department">&#10094;</button>
+                <div class="dep" id="currentDepCard">
+                    <div class="dep-badge" id="dBadge">
+                        ${departments.length > 0 && departments[0].logoUrl ? `<img src="${departments[0].logoUrl}" alt="${departments[0].name}">` : (departments.length > 0 ? (departments[0].badge || departments[0].name.charAt(0)) : 'O')}
+                    </div>
+                    <h3 id="dName">${departments.length > 0 ? departments[0].name : 'ODIA'}</h3>
+                    <button class="btn rose" onclick="viewDepartmentDetailsModal()">VIEW DEPARTMENT</button>
+                </div>
+                <button class="dnav" id="dnext" onclick="navigateAscDepartment(1)" aria-label="Next department">&#10095;</button>
+            </div>
+            
+            <!-- Quick Department Pills for 1-click select -->
+            <div class="dep-pills">
+                ${departments.map((dep, idx) => `
+                    <button class="dep-pill ${idx === 0 ? 'active' : ''}" onclick="selectAscDepartment(${idx})" id="dep-pill-${idx}">
+                        ${dep.name}
+                    </button>
+                `).join('')}
+            </div>
+        </section>
+
+        <!-- Image Gallery Section -->
+        <section class="wrap" id="gallery">
+            <h2 class="sec">IMAGE GALLERY</h2>
+            <div class="ggrid">
+                ${gallery.slice(0, 4).map(item => `
+                    <figure class="gitem" onclick="openAllGalleryModal('${item.id}')">
+                        <img src="${item.url}" alt="${item.title || 'Gallery image'}" onerror="this.src='images/gallery1.svg'">
+                        <figcaption>${item.title || 'COLLEGE EVENT'}</figcaption>
+                    </figure>
+                `).join('')}
+            </div>
+            <p class="center">
+                <button class="btn red" onclick="openAllGalleryModal()">View All</button>
+            </p>
+        </section>
+
+        <!-- Important Links Section with Logos -->
+        <section class="wrap" id="important-links">
+            <h2 class="sec">IMPORTANT LINKS</h2>
+            <div class="ilinks">
+                ${importantLinks.map(l => `
+                    <a href="${l.url || '#'}" ${l.url && l.url.startsWith('http') ? 'target="_blank" rel="noopener"' : ''} title="${l.fullName || l.title}">
+                        ${l.logoUrl ? `<img class="ilink-logo" src="${l.logoUrl}" alt="${l.title}">` : ''}
+                        <b>${l.title}</b>
+                        ${l.fullName ? `<span>${l.fullName}</span>` : ''}
+                    </a>
+                `).join('')}
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="foot" id="contact">
+            <div class="wrap foot-top">
+                <img src="${info.logoUrl || '/api/image/6a775a38ea2eb01bf7f9ed39'}" alt="Emblem" width="110" style="margin:0 auto 12px;" onerror="this.src='images/logo.svg'">
+                <h3>${info.name || 'Narayani Science Higher Secondary School , Athagadapatana'}</h3>
+                <p>${info.address || 'Athagada patana Ganjam , Odisha, 761105'}</p>
+                <p>Phone : ${info.contactNumber || '+91 9438076636'}</p>
+                <a class="mail" href="mailto:${info.email || 'Narayani@gmail.com'}">
+                    <i class="fas fa-envelope mr-2"></i> ${info.email || 'Narayani@gmail.com'}
+                </a>
+            </div>
+
+            <!-- Interactive Map Banner -->
+            <a class="mapbox" href="${info.mapsUrl || 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3758.5424066502223!2d84.80932237491446!3d19.604095481712257!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a22ae62e565bbad%3A0x513232a55c0daed7!2sNarayani%20Science%20College!5e0!3m2!1sen!2sin!4v1786206688045!5m2!1sen!2sin'}" target="_blank" rel="noopener">
+                <span><i class="fas fa-map-marked-alt mr-2"></i> Open in Maps</span>
+                <em>${info.name || 'Narayani Science Higher Secondary School'}, Athagada patana, Ganjam</em>
+            </a>
+
+            <!-- Footer Columns -->
+            <div class="wrap foot-cols">
+                <div>
+                    <h4>Student Facilities</h4>
+                    <ul>
+                        <li><i class="fas fa-angle-right mr-2 text-teal-600"></i> Career Development & Counseling</li>
+                        <li><i class="fas fa-angle-right mr-2 text-teal-600"></i> Campus Information & Wi-Fi</li>
+                        <li><i class="fas fa-angle-right mr-2 text-teal-600"></i> Central College Library</li>
+                        <li><i class="fas fa-angle-right mr-2 text-teal-600"></i> Hostel Accommodation</li>
+                        <li><i class="fas fa-angle-right mr-2 text-teal-600"></i> NSS & Youth Red Cross</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Useful Links</h4>
+                    <ul>
+                        <li><a href="https://www.ugc.gov.in" target="_blank" rel="noopener"><i class="fas fa-external-link-alt mr-2 text-xs"></i> UGC</a></li>
+                        <li><a href="http://naac.gov.in" target="_blank" rel="noopener"><i class="fas fa-external-link-alt mr-2 text-xs"></i> NAAC</a></li>
+                        <li><a href="https://odisha.gov.in" target="_blank" rel="noopener"><i class="fas fa-external-link-alt mr-2 text-xs"></i> Govt. Of Odisha</a></li>
+                        <li><a href="https://www.buodisha.edu.in" target="_blank" rel="noopener"><i class="fas fa-external-link-alt mr-2 text-xs"></i> Berhampur University</a></li>
+                        <li><a href="https://samsodisha.gov.in" target="_blank" rel="noopener"><i class="fas fa-external-link-alt mr-2 text-xs"></i> SAMS Odisha</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <p class="copy">
+                &copy; <span id="asc-current-year">${new Date().getFullYear()}</span> ${info.name || 'Narayani Science Higher Secondary School'}. All rights reserved.
+            </p>
+        </footer>
+
+    </div>
+
+    <!-- Modal Containers -->
+    <div id="ascModalContainer"></div>
+    `;
+};
+
+// ==========================================================================
+// Interactive Handlers (Slider, Burger, Tabs, Carousel, Modals)
+// ==========================================================================
+
+// Initialize after DOM inserted
+window.initPublicPortal = function() {
+    window.currentSlideIndex = 0;
+    window.currentDepartmentIndex = 0;
+    
+    // Bind year
+    const yrEl = document.getElementById('asc-current-year');
+    if (yrEl) yrEl.textContent = new Date().getFullYear();
+
+    // Start slider timer
+    resetAscSliderTimer();
+
+    // Start continuous train-type notice ticker
+    setTimeout(() => {
+        initTrainNotice();
+    }, 400);
+};
+
+// --- Mobile Burger Menu ---
+window.toggleAscMenu = function() {
+    const burger = document.getElementById('asc-burger');
+    const menu = document.getElementById('asc-menu');
+    if (burger && menu) {
+        const isOpen = menu.classList.toggle('open');
+        burger.setAttribute('aria-expanded', isOpen);
+    }
+};
+
+window.closeAscMenu = function() {
+    const burger = document.getElementById('asc-burger');
+    const menu = document.getElementById('asc-menu');
+    if (burger && menu) {
+        menu.classList.remove('open');
+        burger.setAttribute('aria-expanded', 'false');
+    }
+};
+
+// --- Slider Control ---
+window.goToAscSlide = function(n, isUserAction = true) {
+    const slides = Array.from(document.querySelectorAll('.public-portal .slide'));
+    const dotsContainer = document.getElementById('asc-dots');
+    if (slides.length === 0) return;
+
+    window.currentSlideIndex = (n + slides.length) % slides.length;
+    slides.forEach((s, idx) => {
+        s.classList.toggle('active', idx === window.currentSlideIndex);
+    });
+
+    if (dotsContainer) {
+        const dots = Array.from(dotsContainer.children);
+        dots.forEach((d, idx) => {
+            d.classList.toggle('on', idx === window.currentSlideIndex);
+        });
+    }
+
+    if (isUserAction) resetAscSliderTimer();
+};
+
+window.navigateAscSlide = function(delta) {
+    goToAscSlide(window.currentSlideIndex + delta, true);
+};
+
+function resetAscSliderTimer() {
+    clearInterval(window.sliderIntervalTimer);
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        window.sliderIntervalTimer = setInterval(() => {
+            goToAscSlide(window.currentSlideIndex + 1, false);
+        }, 5000);
+    }
+}
+
+// --- Format Date to Month Abbreviation ---
+function formatNoticeMonth(dateStr) {
+    if (!dateStr) return 'NOT';
+    const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    try {
+        const parts = dateStr.split('-');
+        if (parts.length >= 2) {
+            const m = parseInt(parts[1], 10);
+            if (!isNaN(m) && m >= 1 && m <= 12) return months[m - 1];
+        }
+    } catch(e) {}
+    return 'NOT';
+}
+
+// --- Continuous Train-Type Notice Board Engine ---
+window.trainNoticeInterval = null;
+window.trainNoticePaused = false;
+
+window.initTrainNotice = function() {
+    if (window.trainNoticeInterval) {
+        clearInterval(window.trainNoticeInterval);
+        window.trainNoticeInterval = null;
+    }
+    const viewport = document.getElementById('trainNoticeViewport');
+    if (!viewport) return;
+    
+    window.trainNoticePaused = false;
+    window.trainNoticeInterval = setInterval(() => {
+        if (window.trainNoticePaused) return;
+        const vp = document.getElementById('trainNoticeViewport');
+        if (!vp) return;
+        
+        if (vp.scrollTop + vp.clientHeight >= vp.scrollHeight - 2) {
+            // Smoothly wrap around to start of train
+            vp.scrollTop = 0;
+        } else {
+            vp.scrollTop += 1;
+        }
+    }, 40);
+};
+
+window.pauseTrainNotice = function() {
+    window.trainNoticePaused = true;
+    const btn = document.getElementById('trainPauseBtn');
+    if (btn) btn.innerHTML = '<i class="fas fa-play"></i>';
+};
+
+window.resumeTrainNotice = function() {
+    window.trainNoticePaused = false;
+    const btn = document.getElementById('trainPauseBtn');
+    if (btn) btn.innerHTML = '<i class="fas fa-pause"></i>';
+};
+
+window.toggleTrainNoticeScroll = function() {
+    if (window.trainNoticePaused) {
+        resumeTrainNotice();
+    } else {
+        pauseTrainNotice();
+    }
+};
+
+window.stepTrainNotice = function(direction) {
+    const viewport = document.getElementById('trainNoticeViewport');
+    if (!viewport) return;
+    pauseTrainNotice();
+    viewport.scrollBy({ top: direction * 150, behavior: 'smooth' });
+};
+
+// --- Departments Carousel ---
+window.navigateAscDepartment = function(delta) {
+    const info = DB.getCollegeInfo();
+    const departments = (info.departments && info.departments.length > 0) ? info.departments : [];
+    if (departments.length === 0) return;
+
+    window.currentDepartmentIndex = (window.currentDepartmentIndex + delta + departments.length) % departments.length;
+    updateDepartmentCard(departments[window.currentDepartmentIndex]);
+};
+
+window.selectAscDepartment = function(idx) {
+    const info = DB.getCollegeInfo();
+    const departments = (info.departments && info.departments.length > 0) ? info.departments : [];
+    if (!departments[idx]) return;
+
+    window.currentDepartmentIndex = idx;
+    updateDepartmentCard(departments[idx]);
+};
+
+function updateDepartmentCard(dep) {
+    const nameEl = document.getElementById('dName');
+    const badgeEl = document.getElementById('dBadge');
+    if (nameEl) nameEl.textContent = dep.name;
+    if (badgeEl) {
+        if (dep.logoUrl) {
+            badgeEl.innerHTML = `<img src="${dep.logoUrl}" alt="${dep.name}">`;
+        } else {
+            badgeEl.textContent = dep.badge || dep.name.charAt(0);
+        }
+    }
+
+    // Update pills active status
+    document.querySelectorAll('.dep-pill').forEach((pill, idx) => {
+        pill.classList.toggle('active', idx === window.currentDepartmentIndex);
+    });
+}
+
+// ==========================================================================
+// Interactive Modals (Login, Profile, Message, Departments, Gallery, MarkSheet)
+// ==========================================================================
+
+// Helper to open modal
+function openAscModal(title, htmlContent) {
+    let container = document.getElementById('ascModalContainer');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'ascModalContainer';
+        document.body.appendChild(container);
+    }
+
+    container.innerHTML = `
+        <div id="ascModalOverlay" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[200] flex items-center justify-center p-4 animate-fade-in" onclick="if(event.target === this) closeAscModal()">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden relative border border-gray-100">
+                <!-- Header -->
+                <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50">
+                    <h3 class="text-xl font-bold text-gray-800 flex items-center gap-2">
+                        ${title}
+                    </h3>
+                    <button onclick="closeAscModal()" class="w-8 h-8 rounded-full hover:bg-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-800 transition">
+                        <i class="fas fa-times text-lg"></i>
+                    </button>
+                </div>
+                <!-- Body -->
+                <div class="p-6 overflow-y-auto text-gray-700 leading-relaxed">
+                    ${htmlContent}
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+window.closeAscModal = function() {
+    const overlay = document.getElementById('ascModalOverlay');
+    if (overlay) overlay.remove();
+};
+
+// 1. Portal Login Modal
+window.openPublicLoginModal = function() {
+    const info = DB.getCollegeInfo();
+    const content = `
+        <div class="text-center mb-6">
+            <img src="${info.logoUrl || '/api/image/6a775a38ea2eb01bf7f9ed39'}" class="w-20 h-20 mx-auto object-contain mb-3" alt="Logo" onerror="this.src='images/logo.svg'">
+            <h4 class="text-xl font-bold text-primary">${info.name || 'Narayani Science Higher Secondary School'}</h4>
+            <p class="text-sm text-gray-500">Student, Staff & Administrator Portal</p>
+        </div>
+        
+        <form onsubmit="handlePublicLogin(event)" class="space-y-4 max-w-md mx-auto">
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">User ID / Roll No</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
+                        <i class="fas fa-user"></i>
+                    </span>
+                    <input type="text" id="public_userid" required 
+                           class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-600 focus:border-teal-600 outline-none transition" 
+                           placeholder="Enter Roll No or Staff ID (or 'admin')">
+                </div>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Password</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
+                        <i class="fas fa-lock"></i>
+                    </span>
+                    <input type="password" id="public_password" required 
+                           class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-600 focus:border-teal-600 outline-none transition" 
+                           placeholder="••••••••">
+                </div>
+            </div>
+            
+            <div class="flex items-center justify-between text-sm">
+                <label class="flex items-center text-gray-600 cursor-pointer">
+                    <input type="checkbox" id="public_remember" class="mr-2 rounded text-teal-600"> Remember me
+                </label>
+                <a href="javascript:void(0)" onclick="showToast('Please visit the Administrative Office with your College ID to reset credentials.', 'info')" class="text-teal-700 font-semibold hover:underline">
+                    Forgot Password?
+                </a>
+            </div>
+            
+            <button type="submit" id="public_login_btn" class="w-full py-3 bg-teal-700 hover:bg-teal-800 text-white rounded-lg font-bold text-lg shadow-md transition flex items-center justify-center gap-2">
+                <i class="fas fa-sign-in-alt"></i> Login Now
+            </button>
+        </form>
+    `;
+    openAscModal('<i class="fas fa-shield-alt text-teal-700"></i> Portal Login', content);
+};
+
+window.handlePublicLogin = async function(e) {
+    e.preventDefault();
+    const id = document.getElementById('public_userid').value.trim();
+    const password = document.getElementById('public_password').value.trim();
+    const btn = document.getElementById('public_login_btn');
+    
+    if (!id || !password) {
+        showToast('Please enter both User ID and Password', 'error');
+        return;
+    }
+
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Authenticating...';
+    }
+
+    try {
+        const response = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id, password })
+        });
+        const data = await response.json();
+        
+        if (data.success) {
+            currentUser = data.user;
+            sessionStorage.setItem('cms_token', data.token);
+            sessionStorage.setItem('cms_user', JSON.stringify(data.user));
+            closeAscModal();
+            showToast(`Welcome back, ${currentUser.name}!`);
+            
+            if (currentUser.role === 'staff' && currentUser.designation && currentUser.designation.toLowerCase() === 'librarian') {
+                navigate('librarian');
+            } else {
+                navigate(currentUser.role);
+            }
+        } else {
+            showToast(data.error || 'Invalid User ID or Password', 'error');
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Login Now';
+            }
+        }
+    } catch (err) {
+        console.warn('API error, attempting local testing fallback', err);
+        if (id.toLowerCase() === 'admin' && (password === 'Jagannath#1234!' || password === 'admin')) {
+            currentUser = { id: 'admin', role: 'admin', name: 'System Administrator' };
+            sessionStorage.setItem('cms_user', JSON.stringify(currentUser));
+            closeAscModal();
+            showToast(`Welcome back, ${currentUser.name}!`);
+            navigate('admin');
+            return;
+        }
+        showToast('Login request failed. Check server connection.', 'error');
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Login Now';
+        }
+    }
+};
+
+// 2. MarkSheet / Results Search Modal
+window.openMarkSheetSearchModal = function() {
+    const content = `
+        <div class="text-center mb-6">
+            <h4 class="text-xl font-bold text-gray-800">Student Marksheet & Result Verification</h4>
+            <p class="text-sm text-gray-500">Enter your Academic Year and Roll Number to view results</p>
+        </div>
+        <div class="space-y-4 max-w-md mx-auto">
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Select Year</label>
+                <select id="ms_search_year" class="w-full px-4 py-2.5 rounded-lg border border-gray-300">
+                    <option value="+2 1st year">+2 1st Year</option>
+                    <option value="+2 2nd year">+2 2nd Year</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Enter Roll Number</label>
+                <input type="text" id="ms_search_roll" class="w-full px-4 py-2.5 rounded-lg border border-gray-300" placeholder="e.g. 101 or Roll-01">
+            </div>
+            <button onclick="executePublicMarksheetSearch()" class="w-full py-2.5 bg-teal-700 hover:bg-teal-800 text-white rounded-lg font-bold shadow transition">
+                <i class="fas fa-search mr-2"></i> Search Marksheet
+            </button>
+            <div id="ms_search_result" class="mt-4"></div>
+        </div>
+    `;
+    openAscModal('<i class="fas fa-graduation-cap text-teal-700"></i> Download MarkSheet', content);
+};
+
+window.executePublicMarksheetSearch = function() {
+    const year = document.getElementById('ms_search_year').value;
+    const roll = document.getElementById('ms_search_roll').value.trim();
+    const resultDiv = document.getElementById('ms_search_result');
+    if (!roll) {
+        showToast('Please enter a roll number', 'error');
+        return;
+    }
+
+    const students = DB.getStudents();
+    const student = students.find(s => s.year === year && String(s.rollNo).toLowerCase() === roll.toLowerCase());
+
+    if (!student) {
+        resultDiv.innerHTML = `<div class="p-4 bg-red-50 text-red-700 rounded-lg text-center font-medium">No student record found with Roll Number "${roll}" in ${year}.</div>`;
+        return;
+    }
+
+    const exams = DB.getExams().filter(e => e.targetYear === year && e.published && e.results && e.results[student.rollNo]);
+
+    resultDiv.innerHTML = `
+        <div class="p-4 bg-green-50 rounded-lg border border-green-200">
+            <h5 class="font-bold text-green-900 text-lg">${student.name}</h5>
+            <p class="text-sm text-green-700 mb-3">Roll No: <b>${student.rollNo}</b> | Stream: Science | ${year}</p>
+            
+            ${exams.length > 0 ? `
+                <div class="space-y-2">
+                    <p class="font-semibold text-gray-800 text-sm">Published Examination Results:</p>
+                    ${exams.map(e => `
+                        <div class="flex justify-between items-center p-2 bg-white rounded border border-gray-200 text-sm">
+                            <span class="font-medium">${e.title}</span>
+                            <button onclick="closeAscModal(); openPublicLoginModal(); showToast('Please log in with Roll No ${student.rollNo} to view and print your full certified Marksheet', 'info');" class="px-3 py-1 bg-teal-700 text-white rounded text-xs font-bold hover:bg-teal-800">
+                                <i class="fas fa-file-download mr-1"></i> View Marksheet
+                            </button>
+                        </div>
+                    `).join('')}
+                </div>
+            ` : `<p class="text-xs text-gray-500 italic">No published exam results currently found for this batch.</p>`}
+        </div>
+    `;
+};
+
+// 3. Principal Profile Modal
+window.openPrincipalProfileModal = function() {
+    const info = DB.getCollegeInfo();
+    const content = `
+        <div class="flex flex-col md:flex-row gap-6 items-center md:items-start">
+            <div class="w-36 h-36 rounded-full overflow-hidden border-4 border-teal-700 shadow-md shrink-0 bg-gray-100">
+                <img src="${info.principalImageUrl || 'images/principal.svg'}" class="w-full h-full object-cover" onerror="this.src='images/principal.svg'">
+            </div>
+            <div>
+                <h4 class="text-2xl font-bold text-gray-900">${info.principal || 'Mr. Pranaba Prasad Panda'}</h4>
+                <p class="text-teal-700 font-bold text-lg mb-2">${info.principalDesignation || 'Principal I/C'}</p>
+                <p class="text-sm text-gray-600 font-medium mb-4">${info.principalQualification || 'M.A MPHILL'}</p>
+                <div class="border-t pt-3 text-gray-700 leading-relaxed">
+                    <p>${info.principalProfile || 'Serving as Principal with dedication to quality higher secondary education, disciplined learning, and holistic character development for the students.'}</p>
+                </div>
+            </div>
+        </div>
+    `;
+    openAscModal('<i class="fas fa-user-tie text-teal-700"></i> Principal Profile', content);
+};
+
+// 4. Principal Message Modal
+window.openPrincipalMessageModal = function() {
+    const info = DB.getCollegeInfo();
+    const content = `
+        <div class="space-y-4">
+            <div class="flex items-center gap-4 border-b pb-4">
+                <img src="${info.principalImageUrl || '/api/image/6b0bb547b87f886124f86ad6'}" class="w-16 h-16 rounded-full object-cover border-2 border-teal-700" onerror="this.src='images/principal.svg'">
+                <div>
+                    <h5 class="font-bold text-lg text-gray-900">${info.principal || 'Mr. Pranaba Prasad Panda'}</h5>
+                    <p class="text-xs text-teal-700 font-semibold">${info.principalDesignation || 'Principal I/C'} • ${info.name || 'Narayani Science Higher Secondary School'}</p>
+                </div>
+            </div>
+            <div class="text-gray-700 text-base leading-relaxed italic bg-teal-50 p-6 rounded-xl border border-teal-100">
+                <i class="fas fa-quote-left text-teal-600 text-2xl mr-2"></i>
+                ${info.principalMessage || 'Welcome to Narayani Science Higher Secondary School. Our institution is dedicated to academic excellence, character building, and holistic development for every student. We inspire each student to pursue knowledge with integrity and compassion.'}
+                <i class="fas fa-quote-right text-teal-600 text-2xl ml-2"></i>
+            </div>
+        </div>
+    `;
+    openAscModal('<i class="fas fa-comment-dots text-teal-700"></i> Principal\'s Message', content);
+};
+
+// 5. Welcome Read More Modal
+window.openWelcomeReadMoreModal = function() {
+    const info = DB.getCollegeInfo();
+    const content = `
+        <div class="space-y-4">
+            <h4 class="text-2xl font-bold text-red-600">${info.welcomeTitle || 'Welcome to Narayani Science Higher Secondary School'}</h4>
+            <div class="text-gray-700 leading-relaxed space-y-3">
+                ${(info.welcomeText || '').split('\n\n').map(p => `<p>${p}</p>`).join('')}
+                ${info.welcomeReadMore ? `
+                    <div class="mt-4 p-4 bg-gray-50 rounded-lg border-l-4 border-teal-700">
+                        <h5 class="font-bold text-gray-900 mb-2">Our Heritage & Mission:</h5>
+                        <p>${info.welcomeReadMore}</p>
+                    </div>
+                ` : ''}
+            </div>
+        </div>
+    `;
+    openAscModal('<i class="fas fa-university text-teal-700"></i> About Our Institution', content);
+};
+
+// 6. Department Details Modal (Displays Department Overview & Per-Department Faculty & Staff)
+window.viewDepartmentDetailsModal = function() {
+    const info = DB.getCollegeInfo();
+    const departments = (info.departments && info.departments.length > 0) ? info.departments : [];
+    const dep = departments[window.currentDepartmentIndex] || { name: 'ODIA', description: 'Department of Odia language and literature.' };
+    const staffList = dep.staff || [];
+
+    const content = `
+        <div class="space-y-6">
+            <!-- Department Top Header -->
+            <div class="flex items-center gap-4 border-b pb-4">
+                <div class="w-16 h-16 rounded-full bg-slate-800 text-rose-400 font-bold text-2xl flex items-center justify-center border-4 border-rose-700 overflow-hidden shrink-0 shadow">
+                    ${dep.logoUrl ? `<img src="${dep.logoUrl}" class="w-full h-full object-cover">` : (dep.badge || dep.name.charAt(0))}
+                </div>
+                <div>
+                    <h4 class="text-2xl font-bold text-teal-800">Department of ${dep.name}</h4>
+                    <p class="text-sm text-gray-500">Head of Department: <b>${dep.hod || 'Senior Faculty'}</b></p>
+                </div>
+            </div>
+            
+            <!-- Description -->
+            <div class="text-gray-700 leading-relaxed bg-gray-50 p-4 rounded-xl border border-gray-200">
+                <h5 class="font-bold text-gray-900 mb-1 flex items-center gap-2">
+                    <i class="fas fa-info-circle text-teal-700"></i> Department Overview
+                </h5>
+                <p class="text-sm">${dep.description || 'Offers comprehensive curriculum adhering to CHSE Odisha and Berhampur University guidelines with seasoned faculty and rich academic resources.'}</p>
+            </div>
+            
+            <!-- Department Faculty & Staff Section -->
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <h5 class="font-bold text-lg text-gray-900 flex items-center gap-2">
+                        <i class="fas fa-chalkboard-teacher text-teal-700"></i> Department Faculty &amp; Staff
+                    </h5>
+                    <span class="text-xs bg-teal-100 text-teal-800 font-bold px-2.5 py-1 rounded-full">${staffList.length} Faculty Members</span>
+                </div>
+
+                ${staffList.length > 0 ? `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        ${staffList.map(st => `
+                            <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm flex flex-col justify-between hover:border-teal-600 transition">
+                                <div class="flex items-start gap-3">
+                                    <div class="w-16 h-16 rounded-full overflow-hidden border-2 border-teal-600 bg-gray-100 shrink-0 shadow-sm flex items-center justify-center">
+                                        ${st.imageUrl ? `
+                                            <img src="${st.imageUrl}" alt="${st.name}" class="w-full h-full object-cover" onerror="this.src='images/principal.svg'">
+                                        ` : `
+                                            <i class="fas fa-user-tie text-2xl text-teal-700"></i>
+                                        `}
+                                    </div>
+                                    <div class="flex-grow">
+                                        <h6 class="font-bold text-gray-900 text-base leading-tight">${st.name}</h6>
+                                        <p class="text-xs font-bold text-teal-700 mt-0.5">${st.designation || 'Faculty Member'}</p>
+                                        ${st.qualification ? `<p class="text-xs text-gray-500 font-medium">${st.qualification}</p>` : ''}
+                                    </div>
+                                </div>
+                                ${st.about ? `
+                                    <div class="mt-3 pt-2.5 border-t border-gray-100 text-xs text-gray-600 leading-relaxed italic bg-teal-50/50 p-2.5 rounded">
+                                        <i class="fas fa-quote-left text-teal-600 mr-1 text-[10px]"></i>${st.about}
+                                    </div>
+                                ` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                ` : `
+                    <div class="p-6 text-center text-gray-500 bg-gray-50 rounded-xl border border-dashed border-gray-300">
+                        <i class="fas fa-users text-3xl text-gray-400 mb-2"></i>
+                        <p class="font-medium text-sm">Faculty profiles for this department will be published shortly by the college administration.</p>
+                    </div>
+                `}
+            </div>
+
+            <!-- Facilities and Programs -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3 border-t">
+                <div class="p-3 bg-teal-50 rounded-lg">
+                    <p class="font-bold text-teal-900 text-sm"><i class="fas fa-check-circle mr-1"></i> Programs Offered</p>
+                    <p class="text-xs text-gray-600 mt-1">+2 Higher Secondary & Honours Undergraduate Degree</p>
+                </div>
+                <div class="p-3 bg-blue-50 rounded-lg">
+                    <p class="font-bold text-blue-900 text-sm"><i class="fas fa-flask mr-1"></i> Facilities & Infrastructure</p>
+                    <p class="text-xs text-gray-600 mt-1">Specialized reference materials, department library & seminar halls</p>
+                </div>
+            </div>
+        </div>
+    `;
+    openAscModal(`<i class="fas fa-book-open text-teal-700"></i> Department of ${dep.name}`, content);
+};
+
+// 7. Full Image Gallery Modal / Lightbox
+window.openAllGalleryModal = function(selectedId) {
+    const gallery = DB.getGallery();
+    const content = `
+        <div>
+            <p class="text-sm text-gray-500 mb-4">Capturing moments of academic, cultural, and sports achievements at Narayani Science Higher Secondary School.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                ${gallery.map(img => `
+                    <div class="rounded-lg overflow-hidden shadow border border-gray-200 bg-white">
+                        <img src="${img.url}" class="w-full aspect-video object-cover" alt="${img.title || 'Gallery'}">
+                        <div class="p-3 text-center font-bold text-gray-800 text-sm bg-gray-50">
+                            ${img.title || 'College Event'}
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+    `;
+    openAscModal('<i class="fas fa-images text-teal-700"></i> College Photo Gallery', content);
+};
+
+// Anti-Ragging Committee Detailed Modal
+window.openAntiRaggingModal = function() {
+    const info = DB.getCollegeInfo();
+    const members = (info.antiRaggingCommittee && info.antiRaggingCommittee.length > 0) ? info.antiRaggingCommittee : [];
+
+    const content = `
+        <div class="space-y-6">
+            <!-- Zero Tolerance Banner -->
+            <div class="p-4 bg-red-50 rounded-xl border border-red-200 text-red-900 flex items-start gap-3">
+                <i class="fas fa-shield-alt text-2xl text-red-600 mt-1 shrink-0"></i>
+                <div>
+                    <h5 class="font-bold text-lg mb-1">Zero Tolerance for Ragging</h5>
+                    <p class="text-sm leading-relaxed">
+                        In accordance with Supreme Court regulations, UGC guidelines, and Berhampur University statutes, ragging in any form inside or outside the institution campus is strictly prohibited. Exemplary disciplinary action, suspension, expulsion, and FIR registration will be initiated against violators.
+                    </p>
+                </div>
+            </div>
+
+            <!-- 24x7 Helplines -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                <div class="p-3 bg-amber-50 rounded-lg border border-amber-200">
+                    <p class="text-xs font-bold text-amber-800 uppercase tracking-wider mb-1"><i class="fas fa-phone-alt mr-1"></i> National Toll-Free Helpline (24x7)</p>
+                    <p class="text-lg font-extrabold text-amber-900">1800-180-5522</p>
+                </div>
+                <div class="p-3 bg-blue-50 rounded-lg border border-blue-200">
+                    <p class="text-xs font-bold text-blue-800 uppercase tracking-wider mb-1"><i class="fas fa-envelope mr-1"></i> Official Anti-Ragging Email</p>
+                    <p class="text-base font-bold text-blue-900 break-all">helpline@antiragging.in</p>
+                </div>
+            </div>
+
+            <!-- Committee Members Table -->
+            <div>
+                <h5 class="font-bold text-lg text-gray-900 mb-3 flex items-center justify-between">
+                    <span><i class="fas fa-users text-teal-700 mr-2"></i> Anti-Ragging Committee Members</span>
+                    <span class="text-xs bg-teal-100 text-teal-800 font-bold px-2.5 py-1 rounded-full">${members.length} Members</span>
+                </h5>
+
+                <div class="overflow-x-auto rounded-xl border border-gray-200 shadow-sm">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-teal-700 text-white font-bold uppercase text-xs tracking-wider">
+                            <tr>
+                                <th class="px-3 py-3 text-center w-12">Sl No</th>
+                                <th class="px-3 py-3 text-center w-20">Photograph</th>
+                                <th class="px-4 py-3">Position in Committee</th>
+                                <th class="px-4 py-3">Name</th>
+                                <th class="px-4 py-3">Designation / Role</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 bg-white">
+                            ${members.map((m, idx) => `
+                                <tr class="hover:bg-teal-50/50 transition">
+                                    <td class="px-3 py-3 text-center font-bold text-gray-600">${m.slNo || (idx + 1)}</td>
+                                    <td class="px-3 py-3 text-center">
+                                        <div class="w-12 h-12 rounded-full overflow-hidden mx-auto border-2 border-teal-600 bg-gray-100 flex items-center justify-center shadow-sm">
+                                            ${m.photoUrl ? `
+                                                <img src="${m.photoUrl}" alt="${m.name}" class="w-full h-full object-cover" onerror="this.src='images/principal.svg'">
+                                            ` : `
+                                                <i class="fas fa-user text-teal-700 text-lg"></i>
+                                            `}
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-3 font-bold text-teal-900">
+                                        <span class="px-2.5 py-1 rounded-full text-xs font-bold ${m.position && m.position.toLowerCase().includes('chair') ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-gray-100 text-gray-800'}">
+                                            ${m.position || 'Member'}
+                                        </span>
+                                    </td>
+                                    <td class="px-4 py-3 font-bold text-gray-900">${m.name}</td>
+                                    <td class="px-4 py-3 text-gray-600 text-xs">${m.designation || 'Faculty Member'}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    `;
+    openAscModal('<i class="fas fa-shield-alt text-red-600"></i> Anti-Ragging Committee & Redressal Cell', content);
+};
+
+// 8. Action Tile Information Modal (4 Core Tiles: Administration, Course Offered, Anti-Ragging Committee, Scholarship)
+window.openActionTileModal = function(tileName) {
+    const info = DB.getCollegeInfo();
+    const tilesContent = info.tilesContent || {};
+
+    if (tileName === 'Anti-Ragging Committee') {
+        openAntiRaggingModal();
+        return;
+    }
+
+    let title = tileName;
+    let body = '';
+
+    switch(tileName) {
+        case 'Administration':
+            title = 'College Administration';
+            body = `
+                <div class="space-y-4">
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 text-gray-800 leading-relaxed whitespace-pre-wrap text-sm">
+${tilesContent.administration || `The administration of ${info.name || 'Narayani Science Higher Secondary School'} is headed by the Principal I/C, assisted by senior faculty members and administrative staff.
+
+• Principal I/C: ${info.principal || 'Mr. Pranaba Prasad Panda'}
+• Academic Bursar: Dr. S. K. Rath
+• Accounts Bursar: Dr. R. C. Panda
+• Office Contact: ${info.contactNumber || '+91 9438076636'}
+• Official Email: ${info.email || 'Narayani@gmail.com'}`}
+                    </div>
+                </div>
+            `;
+            break;
+        case 'Course Offered':
+            title = 'Courses Offered';
+            body = `
+                <div class="space-y-4">
+                    <div class="p-4 bg-green-50 rounded-xl border border-green-200 text-gray-800 leading-relaxed whitespace-pre-wrap text-sm">
+${tilesContent.courseOffered || `${info.name || 'Narayani Science Higher Secondary School'} offers Higher Secondary (+2) and Degree courses across Science and Arts streams:
+
+• +2 Science: Physics, Chemistry, Mathematics, Biology, Information Technology
+• +2 Arts: History, Political Science, Economics, Odia, English`}
+                    </div>
+                </div>
+            `;
+            break;
+        case 'Scholarship':
+            title = 'Scholarships & Financial Aid';
+            body = `
+                <div class="space-y-4">
+                    <div class="p-4 bg-amber-50 rounded-xl border border-amber-200 text-gray-800 leading-relaxed whitespace-pre-wrap text-sm">
+${tilesContent.scholarship || `Eligible students can apply for diverse financial assistance programs:
+
+• e-Medhabruti: Govt of Odisha merit scholarship for higher education.
+• PRERANA Post-Matric Scholarship: SC/ST/OBC/SEBC welfare scholarship.
+• National Scholarship Portal (NSP): Central government merit-cum-means assistance.
+• Kalia Scholarship: Financial assistance for children of farmers.
+• Banishree Scholarship: Financial support for differently-abled students.`}
+                    </div>
+                </div>
+            `;
+            break;
+        default:
+            body = `<p>Detailed information for ${tileName} will be announced soon.</p>`;
+    }
+
+    openAscModal(`<i class="fas fa-info-circle text-teal-700"></i> ${title}`, body);
+};
+
+window.handleQuickLinkClick = function(title) {
+    openAscModal(`<i class="fas fa-external-link-alt text-teal-700"></i> ${title}`, `
+        <div class="space-y-3">
+            <h5 class="font-bold text-lg text-gray-900">${title}</h5>
+            <p>Access for <b>${title}</b> is currently routed through the College Management System.</p>
+            <p class="text-sm text-gray-500">Contact the Administrative Section for forms and documentation.</p>
+        </div>
+    `);
+};

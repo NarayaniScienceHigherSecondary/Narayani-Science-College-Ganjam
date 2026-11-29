@@ -94,6 +94,9 @@ function renderAdminLayout(content) {
                     <button onclick="navigate('admin_reports')" class="w-full text-left px-4 py-2.5 rounded-lg hover:bg-blue-50 hover:text-primary dark:hover:bg-gray-700 transition-colors ${window.currentAdminView === 'reports' ? 'bg-blue-50 text-primary dark:bg-gray-700' : 'text-gray-600 dark:text-gray-300'}">
                         <i class="fas fa-exclamation-triangle w-6 text-red-500"></i> Reports & Anomalies
                     </button>
+                    <button onclick="navigate('admin_website')" class="w-full text-left px-4 py-2.5 rounded-lg hover:bg-blue-50 hover:text-primary dark:hover:bg-gray-700 transition-colors ${window.currentAdminView === 'website' ? 'bg-blue-50 text-primary dark:bg-gray-700 font-bold' : 'text-gray-600 dark:text-gray-300'}">
+                        <i class="fas fa-globe w-6 text-teal-600"></i> Public Website CMS
+                    </button>
                     <a href="#" onclick="navigate('admin_settings')" class="flex items-center px-4 py-2.5 rounded-lg hover:bg-blue-50 hover:text-primary dark:hover:bg-gray-700 transition-colors ${window.currentAdminView === 'settings' ? 'bg-blue-50 text-primary dark:bg-gray-700' : 'text-gray-600 dark:text-gray-300'}">
                         <i class="fas fa-cog w-6"></i> Settings
                     </a>
@@ -1376,16 +1379,39 @@ function renderAdminNotices() {
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             ${notices.map(n => `
-                <div class="glass-card p-6 relative" id="notice-card-${n.id}">
-                    <div class="absolute top-4 right-4 flex space-x-2">
-                        ${n.pinned ? '<i class="fas fa-thumbtack text-secondary mr-2 text-xl" title="Pinned"></i>' : ''}
-                        <button onclick="printNotice('${n.id}')" class="text-blue-500 hover:text-blue-700" title="Print Notice"><i class="fas fa-print"></i></button>
-                        <button onclick="handleDeleteNotice('${n.id}')" class="text-red-500 hover:text-red-700" title="Delete"><i class="fas fa-trash"></i></button>
+                <div class="glass-card p-6 relative flex flex-col justify-between" id="notice-card-${n.id}">
+                    <div>
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                ${n.isNewTag !== false ? `
+                                    <span class="bg-red-100 text-red-700 px-2 py-0.5 rounded text-xs font-bold border border-red-300 flex items-center gap-1">
+                                        <i class="fas fa-fire"></i> NEW (In Latest Updates)
+                                    </span>
+                                ` : `
+                                    <span class="bg-gray-100 text-gray-600 px-2 py-0.5 rounded text-xs font-medium border border-gray-200">
+                                        Notice Board Only
+                                    </span>
+                                `}
+                                ${n.pinned ? '<span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded text-xs font-bold border border-amber-300"><i class="fas fa-thumbtack mr-1"></i>Pinned</span>' : ''}
+                            </div>
+                            <div class="flex space-x-2">
+                                <button onclick="printNotice('${n.id}')" class="text-blue-500 hover:text-blue-700 p-1" title="Print Notice"><i class="fas fa-print"></i></button>
+                                <button onclick="handleDeleteNotice('${n.id}')" class="text-red-500 hover:text-red-700 p-1" title="Delete"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </div>
+
+                        <h3 class="font-bold text-lg text-gray-800 dark:text-white mb-1">${n.title}</h3>
+                        ${n.noticeNumber ? `<p class="text-[10px] font-bold text-gray-400 uppercase mb-2 tracking-wider">Ref: ${n.noticeNumber}</p>` : ''}
+                        <p class="text-xs text-gray-500 mb-3"><i class="far fa-calendar-alt mr-1"></i>${n.date}</p>
+                        <p class="text-gray-700 dark:text-gray-300 whitespace-pre-wrap text-sm mb-4 leading-relaxed">${n.content}</p>
                     </div>
-                    <h3 class="font-bold text-lg text-gray-800 dark:text-white mb-1 w-3/4">${n.title}</h3>
-                    ${n.noticeNumber ? `<p class="text-[10px] font-bold text-gray-400 uppercase mb-2 tracking-wider">Ref: ${n.noticeNumber}</p>` : ''}
-                    <p class="text-sm text-gray-500 mb-4">${n.date}</p>
-                    <p class="text-gray-700 dark:text-gray-300 whitespace-pre-wrap">${n.content}</p>
+
+                    <div class="pt-3 border-t border-gray-100 dark:border-gray-700 flex justify-between items-center">
+                        <span class="text-xs text-gray-400">By: ${n.author || 'Admin'}</span>
+                        <button onclick="handleToggleNoticeNewTag('${n.id}')" class="px-3 py-1.5 text-xs rounded-lg font-bold transition flex items-center gap-1.5 ${n.isNewTag !== false ? 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300' : 'bg-green-100 hover:bg-green-200 text-green-900 border border-green-300'}" title="${n.isNewTag !== false ? 'Click to remove NEW tag and remove from homepage Latest Updates' : 'Click to add NEW tag and show in homepage Latest Updates'}">
+                            ${n.isNewTag !== false ? '<i class="fas fa-tag"></i> Remove NEW Tag' : '<i class="fas fa-fire"></i> Add NEW Tag'}
+                        </button>
+                    </div>
                 </div>
             `).join('')}
             ${notices.length === 0 ? `<div class="col-span-full p-8 text-center text-gray-500 glass-card">No notices published yet.</div>` : ''}
@@ -1405,9 +1431,15 @@ function renderAdminNotices() {
                             <label class="block text-sm font-medium mb-1">Content</label>
                             <textarea id="noticeContent" required rows="4" class="w-full px-4 py-2 rounded-lg border dark:bg-gray-700 dark:border-gray-600 dark:text-white"></textarea>
                         </div>
-                        <div class="flex items-center">
-                            <input type="checkbox" id="noticePinned" class="mr-2 text-primary">
-                            <label class="text-sm font-medium">Pin this notice to top</label>
+                        <div class="space-y-2 pt-2 border-t border-gray-100 dark:border-gray-700">
+                            <div class="flex items-center">
+                                <input type="checkbox" id="noticeIsNew" checked class="mr-2 text-primary">
+                                <label for="noticeIsNew" class="text-sm font-semibold text-gray-800 dark:text-gray-200">Show in "LATEST UPDATES" on Homepage (Flag as NEW)</label>
+                            </div>
+                            <div class="flex items-center">
+                                <input type="checkbox" id="noticePinned" class="mr-2 text-primary">
+                                <label for="noticePinned" class="text-sm font-medium text-gray-600 dark:text-gray-400">Pin this notice to top</label>
+                            </div>
                         </div>
                         <div class="mt-4">
                             <label class="block text-sm font-medium mb-1">Attachment (Optional - Max 1MB)</label>
@@ -1426,17 +1458,30 @@ function renderAdminNotices() {
     `;
 }
 
+window.handleToggleNoticeNewTag = function(id) {
+    DB.toggleNoticeNewTag(id);
+    showToast('Notice NEW tag updated!');
+    const html = renderAdminLayout(renderAdminNotices());
+    const appContent = document.getElementById('app-content');
+    if (appContent) {
+        appContent.innerHTML = html;
+    } else {
+        navigate('admin_notices');
+    }
+};
+
 function handleAddNotice(e) {
     e.preventDefault();
     const title = document.getElementById('noticeTitle').value;
     const content = document.getElementById('noticeContent').value;
+    const isNewTag = document.getElementById('noticeIsNew').checked;
     const pinned = document.getElementById('noticePinned').checked;
     const attachmentInput = document.getElementById('noticeAttachment');
     const date = new Date().toISOString().split('T')[0];
     const author = currentUser ? currentUser.name : 'Admin';
 
     const finishSave = (attachmentData = null, attachmentName = null, attachmentType = null) => {
-        DB.addNotice({ title, content, pinned, date, author, attachmentData, attachmentName, attachmentType });
+        DB.addNotice({ title, content, isNewTag, pinned, date, author, attachmentData, attachmentName, attachmentType });
         document.getElementById('addNoticeModal').classList.add('hidden');
         document.getElementById('noticeTitle').value = '';
         document.getElementById('noticeContent').value = '';

@@ -1,0 +1,1420 @@
+/* ==========================================================================
+   Public Portal Styles - Based on Aska Science College Design System
+   Mobile-First & Fully Responsive UI Design
+   ========================================================================== */
+
+:root {
+  --asc-primary: #0f766e;        /* teal header/navbar/tabs */
+  --asc-primary-dark: #0b5550;
+  --asc-navy: #1e3a5f;           /* headings, update bar */
+  --asc-heading: #1e3a5f;
+  --asc-red: #d9480f;            /* welcome heading, View All, accents */
+  --asc-gold: #f5b942;           /* gold border, active tabs, buttons */
+  --asc-cream: #f1f8f6;          /* soft card background */
+  --asc-ink: #1f2933;
+}
+
+.public-portal {
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, Arial, sans-serif;
+  color: var(--asc-ink);
+  background: #ffffff;
+  line-height: 1.6;
+  overflow-x: hidden;
+  width: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+
+.public-portal * {
+  box-sizing: border-box;
+}
+
+.public-portal a {
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.public-portal img {
+  max-width: 100%;
+  display: block;
+}
+
+.public-portal .wrap {
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 0 12px;
+}
+
+.public-portal .center {
+  text-align: center;
+}
+
+/* ==========================================================================
+   Masthead (Header) - Mobile Optimized
+   ========================================================================== */
+.public-portal .masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #ffffff;
+}
+
+.public-portal .mast-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.public-portal .crest {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.public-portal .mast-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.public-portal .mast-text h1 {
+  margin: 0;
+  font-size: clamp(0.92rem, 3.8vw, 1.95rem);
+  color: #2b3a9f;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  word-break: break-word;
+}
+
+.public-portal .mast-text .odia {
+  margin: 2px 0 1px;
+  font-weight: 700;
+  font-size: clamp(0.85rem, 3.2vw, 1.45rem);
+  color: #1e293b;
+  line-height: 1.2;
+}
+
+.public-portal .mast-text .affil {
+  margin: 0;
+  color: #3a6b2a;
+  font-weight: 700;
+  font-family: Georgia, serif;
+  font-size: clamp(0.7rem, 2.2vw, 1.05rem);
+  line-height: 1.2;
+}
+
+.public-portal .mast-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.public-portal .btn-portal-login {
+  background: linear-gradient(135deg, #0f766e, #115e59);
+  color: #ffffff;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 3px 8px rgba(15, 118, 110, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.public-portal .btn-portal-login:hover,
+.public-portal .btn-portal-login:active {
+  background: linear-gradient(135deg, #115e59, #093f3b);
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   Sticky Navbar - Mobile Friendly
+   ========================================================================== */
+.public-portal .navbar {
+  background: var(--asc-primary);
+  padding: 0;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.14);
+}
+
+.public-portal .nav-container {
+  max-width: 1140px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 12px;
+}
+
+.public-portal .nav-mobile-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.public-portal .burger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
+  border-radius: 6px;
+  cursor: pointer;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.public-portal .burger-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.public-portal .burger-lines span {
+  width: 20px;
+  height: 2.5px;
+  background: #ffffff;
+  border-radius: 2px;
+}
+
+.public-portal .nav-mobile-login {
+  background: var(--asc-gold);
+  color: #1f2933;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+.public-portal .menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: none;
+  width: 100%;
+  background: var(--asc-primary-dark);
+}
+
+.public-portal .menu.open {
+  display: block;
+}
+
+.public-portal .menu a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #ffffff;
+  padding: 13px 16px;
+  font-weight: 700;
+  font-size: 1.05rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  transition: background 0.15s;
+  min-height: 48px;
+}
+
+.public-portal .menu a:hover,
+.public-portal .menu a:active {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.public-portal .menu a.nav-login-item {
+  background: #16a34a;
+  color: #ffffff;
+  font-weight: 800;
+}
+
+/* ==========================================================================
+   Hero Slider (1st Show) - Mobile Optimized
+   ========================================================================== */
+.public-portal .slider {
+  position: relative;
+  height: min(65vw, 480px);
+  min-height: 210px;
+  overflow: hidden;
+  background: #dbeafe;
+}
+
+.public-portal .slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.5s ease-in-out;
+  pointer-events: none;
+}
+
+.public-portal .slide.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.public-portal .slide > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.public-portal .slide-emblem {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 20%;
+  min-width: 65px;
+  max-width: 180px;
+  background: #ffffff;
+  display: grid;
+  place-items: center;
+  border-left: 5px solid var(--asc-gold);
+  box-shadow: -3px 0 10px rgba(0, 0, 0, 0.12);
+  padding: 8px;
+}
+
+.public-portal .slide-emblem img {
+  width: 85%;
+  max-height: 80%;
+  object-fit: contain;
+}
+
+.public-portal .slide-title {
+  position: absolute;
+  bottom: 14px;
+  left: 12px;
+  background: rgba(15, 23, 42, 0.85);
+  color: #ffffff;
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: clamp(0.75rem, 2.5vw, 1.1rem);
+  backdrop-filter: blur(4px);
+  border-left: 3px solid var(--asc-gold);
+  max-width: 75%;
+}
+
+.public-portal .arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  color: #ffffff;
+  font-size: 1.1rem;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background 0.2s;
+  z-index: 10;
+}
+
+.public-portal .arrow:active,
+.public-portal .arrow:hover {
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.public-portal .prev { left: 8px; }
+.public-portal .next { right: 8px; }
+
+.public-portal .dots {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  z-index: 10;
+}
+
+.public-portal .dots button {
+  width: 22px;
+  height: 8px;
+  border-radius: 2px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.public-portal .dots button.on {
+  background: #ffffff;
+  width: 30px;
+}
+
+/* ==========================================================================
+   Latest Updates Bar
+   ========================================================================== */
+.public-portal .updates {
+  background: #ffffff;
+}
+
+.public-portal .bar {
+  margin: 0;
+  text-align: center;
+  background: var(--asc-navy);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: clamp(1.2rem, 3.5vw, 1.55rem);
+  padding: 10px;
+  letter-spacing: 0.04em;
+  border-bottom: 3px solid #0f2238;
+}
+
+.public-portal .update-list {
+  max-height: 250px;
+  overflow-y: auto;
+  padding: 8px 12px;
+  max-width: 1140px;
+  margin: 0 auto;
+}
+
+.public-portal .update {
+  border-bottom: 1.5px dashed #475569;
+  padding: 8px 0 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.public-portal .update:last-child {
+  border-bottom: none;
+}
+
+.public-portal .date {
+  display: inline-block;
+  background: var(--asc-primary);
+  color: #ffffff;
+  font-weight: 700;
+  padding: 2px 8px;
+  font-size: 0.95rem;
+  border-radius: 3px;
+  align-self: flex-start;
+}
+
+.public-portal .update p {
+  margin: 2px 0 0;
+  font-size: 1.05rem;
+  letter-spacing: 0.01em;
+  padding: 0 2px;
+  color: #1e293b;
+  line-height: 1.4;
+}
+
+/* ==========================================================================
+   Marquee Running Ticker
+   ========================================================================== */
+.public-portal .marquee-row {
+  display: flex;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.public-portal .mega {
+  background: var(--asc-primary);
+  width: 52px;
+  height: 48px;
+  border-radius: 0 0 28px 0;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.public-portal .marquee {
+  overflow: hidden;
+  white-space: nowrap;
+  flex: 1;
+  border-bottom: 1px solid var(--asc-primary);
+  padding: 6px 0;
+}
+
+.public-portal .marquee span {
+  display: inline-block;
+  padding-left: 100%;
+  font-weight: 700;
+  font-size: clamp(1rem, 2.8vw, 1.25rem);
+  color: #0f172a;
+  animation: asc-mq 22s linear infinite;
+}
+
+@keyframes asc-mq {
+  to { transform: translateX(-100%); }
+}
+
+.public-portal .lace {
+  height: 20px;
+  background:
+    radial-gradient(circle at 50% 0, transparent 7px, var(--asc-primary) 8px, var(--asc-primary) 9px, transparent 10px) 0 0/22px 20px repeat-x,
+    linear-gradient(var(--asc-primary), var(--asc-primary)) 0 0/100% 1px no-repeat;
+}
+
+/* ==========================================================================
+   Action Tiles (Administration, Courses, Anti-Ragging, etc.) - Mobile Responsive Grid
+   ========================================================================== */
+.public-portal .tiles-section {
+  padding: 24px 0 10px;
+}
+
+.public-portal .tiles {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, 1fr);
+  padding: 0;
+}
+
+.public-portal .tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 125px;
+  color: #ffffff;
+  font-size: 1.05rem;
+  font-weight: 700;
+  border-radius: 8px 45px 8px 45px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+  transition: transform 0.15s, box-shadow 0.15s;
+  cursor: pointer;
+  text-align: center;
+  padding: 12px 8px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.public-portal .tile:active {
+  transform: scale(0.97);
+}
+
+.public-portal .tile svg {
+  width: 44px;
+  height: 44px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.public-portal .t-slate { background: #4c6a92; }
+.public-portal .t-green { background: #00a86b; }
+.public-portal .t-amber { background: #e08a00; }
+.public-portal .t-indigo { background: #4338ca; }
+.public-portal .t-night { background: linear-gradient(#274a63, #0f1d28); }
+.public-portal .t-peach {
+  background: #7c2d12;
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   Welcome / About Us Section
+   ========================================================================== */
+.public-portal .welcome {
+  margin-top: 28px;
+}
+
+.public-portal .red-title {
+  color: var(--asc-red);
+  font-size: clamp(1.4rem, 4.5vw, 2.1rem);
+  margin: 0 0 10px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.public-portal .welcome p {
+  text-align: justify;
+  font-size: 1.05rem;
+  line-height: 1.8;
+  margin: 0 0 14px;
+  max-width: 960px;
+  color: #334155;
+}
+
+.public-portal .readmore {
+  font-size: 1.15rem;
+  color: var(--asc-red);
+  display: inline-block;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 4px;
+  padding: 4px 0;
+}
+
+/* ==========================================================================
+   Principal I/C Section
+   ========================================================================== */
+.public-portal .principal {
+  margin-top: 32px;
+  text-align: center;
+}
+
+.public-portal .bar-sm {
+  margin: 0;
+  background: var(--asc-primary);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: clamp(1.3rem, 4vw, 1.8rem);
+  padding: 8px;
+  letter-spacing: 0.05em;
+  border-radius: 4px;
+}
+
+.public-portal .principal figure {
+  margin: 14px auto 0;
+  max-width: 340px;
+  background: #e5e7eb;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.public-portal .principal figure img {
+  width: 100%;
+  height: 280px;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.public-portal .principal figcaption {
+  color: #15803d;
+  font: 900 1.8rem Georgia, serif;
+  padding: 8px 0;
+  background: #ffffff;
+}
+
+.public-portal .pname {
+  margin: 8px 0 0;
+  font-size: clamp(1.2rem, 3.8vw, 1.65rem);
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.public-portal .pqual {
+  margin: 0 0 12px;
+  font-size: clamp(1rem, 3vw, 1.35rem);
+  color: #475569;
+}
+
+.public-portal .pbtns {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.public-portal .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 20px;
+  border-radius: 6px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #ffffff;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s;
+  min-height: 44px;
+}
+
+.public-portal .btn.dark {
+  background: linear-gradient(#274a63, #0f1d28);
+  border-color: #16a34a;
+}
+
+.public-portal .btn.plum {
+  background: #4338ca;
+  border-color: #16a34a;
+}
+
+.public-portal .btn.rose {
+  background: var(--asc-primary);
+  border-radius: 40px;
+  font-size: 1.05rem;
+  padding: 10px 32px;
+}
+
+.public-portal .btn.red {
+  background: var(--asc-red);
+  font-size: 1.35rem;
+  padding: 10px 28px;
+  border-radius: 6px;
+}
+
+/* ==========================================================================
+   Tabbed Notice Board - Mobile Swipe Friendly
+/* ==========================================================================
+   Continuous Train-Type Notice Board - Responsive Mobile & Desktop
+   ========================================================================== */
+.public-portal .notice-board-section {
+  margin-top: 36px;
+}
+
+.public-portal .train-notice-box {
+  border: 2px solid var(--asc-primary);
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 6px 18px rgba(15, 118, 110, 0.12);
+  overflow: hidden;
+}
+
+.public-portal .train-notice-header {
+  background: linear-gradient(135deg, var(--asc-primary-dark), var(--asc-primary));
+  color: #ffffff;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  border-bottom: 3px solid var(--asc-gold);
+}
+
+.public-portal .train-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.public-portal .train-icon {
+  width: 44px;
+  height: 44px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  color: var(--asc-gold);
+  flex-shrink: 0;
+}
+
+.public-portal .train-title {
+  margin: 0;
+  font-size: clamp(1.2rem, 3.5vw, 1.55rem);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+}
+
+.public-portal .train-subtitle {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: #d1fae5;
+  font-weight: 500;
+}
+
+.public-portal .train-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.public-portal .train-count-badge {
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.public-portal .train-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.public-portal .train-btn:hover,
+.public-portal .train-btn:active {
+  background: var(--asc-gold);
+  color: #1f2933;
+  transform: translateY(-1px);
+}
+
+.public-portal .train-viewport {
+  height: 360px;
+  overflow-y: auto;
+  padding: 10px 14px;
+  background: #f8fafc;
+  scroll-behavior: smooth;
+  position: relative;
+}
+
+.public-portal .train-track {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.public-portal .train-item {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+}
+
+.public-portal .train-item:hover {
+  transform: translateX(4px);
+  border-color: var(--asc-primary);
+  box-shadow: 0 4px 12px rgba(15, 118, 110, 0.1);
+  background: #f0fdfa;
+}
+
+.public-portal .train-item-side {
+  flex-shrink: 0;
+}
+
+.public-portal .train-cal {
+  width: 52px;
+  height: 52px;
+  background: var(--asc-primary-dark);
+  color: #ffffff;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+.public-portal .train-cal-day {
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.public-portal .train-cal-month {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--asc-gold);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-top: 2px;
+}
+
+.public-portal .train-item-main {
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.public-portal .train-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.public-portal .new-tag-pill {
+  background: linear-gradient(135deg, #dc2626, #ef4444);
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  box-shadow: 0 2px 6px rgba(220, 38, 38, 0.35);
+  animation: pulse-glow 2s infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.88; transform: scale(1.04); }
+}
+
+.public-portal .ref-badge {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.public-portal .train-date {
+  font-size: 0.75rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.public-portal .pinned-badge {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.public-portal .train-item-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #1e293b;
+  line-height: 1.35;
+}
+
+.public-portal .train-item:hover .train-item-title {
+  color: var(--asc-primary);
+}
+
+.public-portal .train-item-excerpt {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+.public-portal .train-item-attach {
+  margin-top: 4px;
+  font-size: 0.75rem;
+  color: var(--asc-primary);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+}
+
+.public-portal .train-item-arrow {
+  color: #94a3b8;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+  transition: transform 0.15s, color 0.15s;
+}
+
+.public-portal .train-item:hover .train-item-arrow {
+  color: var(--asc-primary);
+  transform: translateX(3px);
+}
+
+.public-portal .train-footer {
+  background: #f1f5f9;
+  border-top: 1px solid #e2e8f0;
+  padding: 8px 16px;
+  font-size: 0.8rem;
+  color: #64748b;
+  text-align: center;
+  font-weight: 500;
+}
+
+/* ==========================================================================
+   Section Titles
+   ========================================================================== */
+.public-portal .sec {
+  margin: 36px 0 14px;
+  color: var(--asc-heading);
+  font-size: clamp(1.45rem, 4.2vw, 2.2rem);
+  font-weight: 700;
+  display: inline-block;
+  letter-spacing: -0.01em;
+}
+
+.public-portal .sec::after {
+  content: "";
+  display: block;
+  width: 65%;
+  height: 4px;
+  background: #0e7490;
+  margin-top: 4px;
+  border-radius: 2px;
+}
+
+/* ==========================================================================
+   Quick Links Grid - 2 Columns on Mobile, 4 Columns on Desktop
+   ========================================================================== */
+.public-portal .qgrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.public-portal .q {
+  display: flex;
+  align-items: center;
+  background: var(--asc-cream);
+  border: 1.5px solid var(--asc-primary);
+  border-radius: 6px;
+  min-height: 56px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+  font-size: 1.05rem;
+  font-weight: 600;
+  transition: all 0.15s;
+  cursor: pointer;
+}
+
+.public-portal .q:active {
+  background: #dff1ec;
+  transform: scale(0.98);
+}
+
+.public-portal .q i {
+  flex: none;
+  width: 44px;
+  align-self: stretch;
+  background: var(--asc-primary);
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  font-size: 1.15rem;
+}
+
+.public-portal .q span {
+  padding: 6px 8px;
+  line-height: 1.25;
+  color: #1e293b;
+  font-size: 0.95rem;
+}
+
+/* ==========================================================================
+   Departments Section - Touch Carousel & Chips
+   ========================================================================== */
+.public-portal .dep-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+.public-portal .dep {
+  flex: 1;
+  text-align: center;
+  background: var(--asc-cream);
+  border: 2px solid var(--asc-primary);
+  border-radius: 10px;
+  padding: 24px 12px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+.public-portal .dep h3 {
+  color: var(--asc-primary);
+  font-size: clamp(1.4rem, 4vw, 1.95rem);
+  font-weight: 700;
+  margin: 10px 0 14px;
+}
+
+.public-portal .dep-badge {
+  width: 86px;
+  height: 86px;
+  border-radius: 50%;
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
+  background: #1e293b;
+  color: #fb7185;
+  font-size: 2.4rem;
+  font-weight: 700;
+  border: 5px solid #be123c;
+  overflow: hidden;
+}
+
+.public-portal .dep-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.public-portal .dnav {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--asc-primary);
+  color: #ffffff;
+  font-size: 1.15rem;
+  cursor: pointer;
+  flex: none;
+  display: grid;
+  place-items: center;
+  transition: background 0.15s;
+}
+
+.public-portal .dep-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.public-portal .dep-pill {
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  background: #e2e8f0;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: 1px solid transparent;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.public-portal .dep-pill.active,
+.public-portal .dep-pill:hover {
+  background: var(--asc-primary);
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   Image Gallery - 2 Columns on Mobile, 4 Columns on Desktop
+   ========================================================================== */
+.public-portal .ggrid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.public-portal .gitem {
+  margin: 0;
+  background: #ffffff;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.public-portal .gitem:active {
+  transform: scale(0.98);
+}
+
+.public-portal .gitem img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+.public-portal .gitem figcaption {
+  text-align: center;
+  padding: 10px 6px;
+  font-size: clamp(0.9rem, 2.6vw, 1.3rem);
+  font-weight: 700;
+  color: #1e293b;
+  background: #ffffff;
+  line-height: 1.25;
+}
+
+/* ==========================================================================
+   Important Links with Logo - 3 Columns on Mobile, 6 Columns on Desktop
+   ========================================================================== */
+.public-portal .ilinks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.public-portal .ilinks a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 95px;
+  border: 1.5px solid #94a3b8;
+  border-radius: 10px;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.08);
+  padding: 6px;
+  background: linear-gradient(#ffffff, #f1f5f9);
+  transition: all 0.15s;
+  text-align: center;
+}
+
+.public-portal .ilinks a:active {
+  transform: scale(0.97);
+  border-color: var(--asc-primary);
+}
+
+.public-portal .ilinks .ilink-logo {
+  height: 38px;
+  width: 38px;
+  object-fit: contain;
+  margin-bottom: 2px;
+}
+
+.public-portal .ilinks b {
+  color: var(--asc-navy);
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.public-portal .ilinks span {
+  font-size: 0.72rem;
+  color: #64748b;
+  line-height: 1.1;
+  display: block;
+}
+
+/* ==========================================================================
+   Footer - Mobile Optimized
+   ========================================================================== */
+.public-portal .foot {
+  margin-top: 40px;
+  background: var(--asc-cream);
+  border-top: 3px solid var(--asc-primary);
+}
+
+.public-portal .foot-top {
+  text-align: center;
+  padding: 22px 12px 16px;
+}
+
+.public-portal .foot-top img {
+  margin: 0 auto;
+}
+
+.public-portal .foot-top h3 {
+  color: var(--asc-red);
+  font-weight: 700;
+  font-size: clamp(1.2rem, 4vw, 1.85rem);
+  margin: 10px 0 4px;
+}
+
+.public-portal .foot-top p {
+  margin: 2px 0;
+  font-size: 1.05rem;
+  color: #334155;
+}
+
+.public-portal .mail {
+  display: inline-block;
+  margin: 12px auto 0;
+  background: var(--asc-primary);
+  color: #ffffff;
+  border-radius: 40px;
+  padding: 10px 24px;
+  font-size: clamp(0.85rem, 3.2vw, 1.25rem);
+  font-weight: 700;
+  word-break: break-all;
+  box-shadow: 0 3px 8px rgba(15, 118, 110, 0.25);
+}
+
+.public-portal .mapbox {
+  display: block;
+  position: relative;
+  height: 200px;
+  margin-top: 18px;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.08) 25%, transparent 25% 50%, rgba(255, 255, 255, 0.08) 50% 75%, transparent 75%) 0 0/30px 30px,
+    linear-gradient(#4d6b43, #3b5233);
+  overflow: hidden;
+}
+
+.public-portal .mapbox span {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  background: #ffffff;
+  color: #1a73e8;
+  padding: 8px 14px;
+  border-radius: 5px;
+  font-size: 1rem;
+  font-weight: 700;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.2);
+  z-index: 5;
+}
+
+.public-portal .mapbox em {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  color: #ffffff;
+  font-style: normal;
+  font-size: 1.05rem;
+  text-align: center;
+  text-shadow: 0 2px 4px #000;
+  width: 90%;
+  z-index: 5;
+}
+
+.public-portal .foot-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  padding: 18px 12px;
+}
+
+.public-portal .foot-cols h4 {
+  margin: 0 0 8px;
+  color: var(--asc-primary);
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.public-portal .foot-cols ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.public-portal .foot-cols li {
+  padding: 4px 0;
+  font-size: 0.95rem;
+  color: #334155;
+}
+
+.public-portal .foot-cols a:hover {
+  color: var(--asc-primary);
+  text-decoration: underline;
+}
+
+.public-portal .copy {
+  margin: 0;
+  background: var(--asc-primary-dark);
+  color: #cdebe6;
+  text-align: center;
+  padding: 12px 14px;
+  font-size: 0.9rem;
+}
+
+/* ==========================================================================
+   Desktop / Tablet Breakpoints (min-width: 768px and 1024px)
+   ========================================================================== */
+@media (min-width: 768px) {
+  .public-portal .wrap {
+    padding: 0 16px;
+  }
+  .public-portal .masthead {
+    padding: 12px 20px;
+  }
+  .public-portal .crest {
+    width: 105px;
+    height: 105px;
+  }
+  .public-portal .nav-mobile-bar {
+    display: none;
+  }
+  .public-portal .menu {
+    display: flex !important;
+    flex-wrap: wrap;
+    justify-content: center;
+    background: transparent;
+  }
+  .public-portal .menu a {
+    border: 0;
+    padding: 16px 18px;
+  }
+  .public-portal .tiles,
+  .public-portal .tiles.four-tiles {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+  }
+  .public-portal .tile {
+    min-height: 190px;
+    font-size: 1.35rem;
+    border-radius: 8px 80px 8px 80px;
+  }
+  .public-portal .tile svg {
+    width: 60px;
+    height: 60px;
+  }
+  .public-portal .qgrid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+  .public-portal .q {
+    min-height: 64px;
+  }
+  .public-portal .q i {
+    width: 52px;
+  }
+  .public-portal .q span {
+    font-size: 1.15rem;
+    padding: 6px 10px;
+  }
+  .public-portal .ilinks {
+    grid-template-columns: repeat(6, 1fr);
+    gap: 14px;
+  }
+  .public-portal .ilinks a {
+    height: 110px;
+  }
+  .public-portal .ilinks .ilink-logo {
+    height: 48px;
+    width: 48px;
+  }
+  .public-portal .ilinks b {
+    font-size: 1.35rem;
+  }
+  .public-portal .ilinks span {
+    font-size: 0.8rem;
+  }
+  .public-portal .slide-emblem {
+    width: 26%;
+    min-width: 120px;
+  }
+  .public-portal .mapbox {
+    height: 280px;
+  }
+  .public-portal .foot-cols {
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 24px 16px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .public-portal .ggrid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+  }
+  .public-portal .crest {
+    width: 115px;
+    height: 115px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-portal html { scroll-behavior: auto; }
+  .public-portal .marquee span { animation: none; padding-left: 0; }
+  .public-portal .tile { transition: none; }
+}

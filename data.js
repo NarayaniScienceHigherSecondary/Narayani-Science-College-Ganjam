@@ -1,11 +1,35 @@
-// WebSocket State Management
+// WebSocket State Management & Cache Hydration
+// Hydrate from localStorage immediately to eliminate delay / flash on page refresh
+const NS_CACHE_COLLEGE_INFO = 'ns_cached_college_info';
+const NS_CACHE_NOTICES = 'ns_cached_notices';
+const NS_CACHE_GALLERY = 'ns_cached_gallery';
+const NS_CACHE_HOLIDAYS = 'ns_cached_holidays';
+
+let cachedCollegeInfo = null;
+let cachedNotices = [];
+let cachedGallery = [];
+let cachedHolidays = [];
+
+try {
+    const rawInfo = localStorage.getItem(NS_CACHE_COLLEGE_INFO);
+    if (rawInfo) cachedCollegeInfo = JSON.parse(rawInfo);
+    const rawNotices = localStorage.getItem(NS_CACHE_NOTICES);
+    if (rawNotices) cachedNotices = JSON.parse(rawNotices);
+    const rawGallery = localStorage.getItem(NS_CACHE_GALLERY);
+    if (rawGallery) cachedGallery = JSON.parse(rawGallery);
+    const rawHolidays = localStorage.getItem(NS_CACHE_HOLIDAYS);
+    if (rawHolidays) cachedHolidays = JSON.parse(rawHolidays);
+} catch (e) {
+    console.warn('Error reading from cache', e);
+}
+
 window._state = {
-    collegeInfo: null,
+    collegeInfo: cachedCollegeInfo,
     users: [],
     students: [],
     staff: [],
-    notices: [],
-    holidays: [],
+    notices: cachedNotices,
+    holidays: cachedHolidays,
     attendance: [],
     exams: [],
     classTests: [],
@@ -16,7 +40,7 @@ window._state = {
     libraryCards: [],
     libraryBooks: [],
     libraryFines: [],
-    gallery: [],
+    gallery: cachedGallery,
     moneyReceipts: [],
     messages: [],
     timetables: [],
@@ -38,20 +62,166 @@ socket.on('connect', () => {
 
 const DEFAULT_DATA = {
     collegeInfo: {
-        name: "Narayani Science Higher Secondary School",
+        name: "Narayani Science Higher Secondary School , Athagadapatana",
+        odiaName: "ନାରାୟଣୀ ବିଜ୍ଞାନ ମହାବିଦ୍ୟାଳୟ , ଆଠଗଡ଼ପାଟଣା ଗଞ୍ଜାମ",
+        affiliation: "Affiliated by CHSE Odisha",
         tagline: "Empowering Minds, Shaping Futures",
-        contactNumber: "+1 (555) 123-4567",
-        email: "contact@narayani.edu.np",
-        website: "www.narayani.edu.np",
-        principal: "Dr. Robert Smith",
-        address: "123 Education Lane, Knowledge City, ST 12345",
-        aboutUs: "Welcome to our esteemed institution. We are dedicated to providing excellent education and fostering an environment of growth and innovation.",
-        stats: { firstYear: 250, secondYear: 230, totalStudents: 480 },
+        contactNumber: "+91 9438076636",
+        email: "Narayani@gmail.com",
+        website: "cms narayani science college ganjam",
+        logoUrl: "/api/image/6a775a38ea2eb01bf7f9ed39",
+        principal: "Mr. Pranaba Prasad Panda",
+        principalDesignation: "Principal I/C",
+        principalQualification: "M.A MPHILL",
+        principalImageUrl: "/api/image/6b0bb547b87f886124f86ad6",
+        principalProfile: "Serving as Principal with dedication to quality higher secondary education.",
+        principalMessage: "Welcome to Narayani Science Higher Secondary School. Our institution is dedicated to academic excellence, discipline, and holistic student development.",
+        marqueeText: "Welcome to Narayani Science Higher Secondary School  • Admissions and notices are published on this website • Verify your exam schedules and department updates regularly",
+        welcomeTitle: "Welcome to Narayani Science Higher Secondary School",
+        welcomeText: "Narayani Science Higher Secondary School is located in the southern part of Odisha and is well connected by road to the important places of the State. Growth of towns and the spread of education have made it a centre of social and economic activity in the region.",
+        welcomeReadMore: "The college has grown from strength to strength, offering undergraduate courses across Arts, Streem. With a dedicated team of faculty members, , a central library with rich reference material, NSS, YRC, and sports facilities, the college strives to create well-rounded citizens ready to serve the nation.",
+        showcaseImages: [
+            { id: 'slide_1795930630535', url: '/api/image/6b0bba06b87f886124f86ae3', title: 'Collage Gate', showEmblem: true },
+            { id: 'slide_1795930667775', url: '/api/image/6b0bba2bb87f886124f86ae8', title: 'Function', showEmblem: true }
+        ],
+        quickLinks: [
+            { id: 'ql_1', title: 'e-Despatch', url: 'https://edespatch.gov.in', icon: 'fas fa-envelope-open-text' },
+            { id: 'ql_2', title: 'Site Map', url: '#', icon: 'fas fa-sitemap' },
+            { id: 'ql_3', title: 'Central Library', url: '#', icon: 'fas fa-book-reader' },
+            { id: 'ql_4', title: 'College Regulation', url: '#', icon: 'fas fa-balance-scale' },
+            { id: 'ql_5', title: 'Audit Report', url: '#', icon: 'fas fa-chart-line' },
+            { id: 'ql_6', title: 'Academic Forms', url: '#', icon: 'fas fa-file-invoice' },
+            { id: 'ql_7', title: 'Academic Calendar', url: '#', icon: 'fas fa-calendar-alt' },
+            { id: 'ql_8', title: 'Photo Gallery', url: '#gallery', icon: 'fas fa-images' },
+            { id: 'ql_9', title: 'Grievance Redressal Cell', url: '#', icon: 'fas fa-comments' },
+            { id: 'ql_10', title: 'PM Internship Scheme', url: 'https://pminternship.mca.gov.in', icon: 'fas fa-graduation-cap' },
+            { id: 'ql_11', title: 'Journals', url: '#', icon: 'fas fa-newspaper' },
+            { id: 'ql_12', title: 'IQAC', url: '#', icon: 'fas fa-users-cog' }
+        ],
+        departments: [
+            { 
+                id: 'dep_1', name: 'ODIA', code: 'O', badge: 'O', 
+                description: 'Department of Odia language, literature and culture offering Honours and Elective programs.', 
+                hod: 'Dr. S. K. Rath',
+                staff: [
+                    { id: 'st_1', name: 'Dr. S. K. Rath', designation: 'Reader & HOD', qualification: 'M.A., Ph.D.', imageUrl: 'images/principal.svg', about: 'Specializes in Ancient & Medieval Odia Literature with over 22 years of academic leadership and research.' },
+                    { id: 'st_2', name: 'Dr. M. K. Nayak', designation: 'Lecturer', qualification: 'M.A., M.Phil, Ph.D.', imageUrl: '', about: 'Expert in modern Odia fiction, literary criticism, and folklore studies.' }
+                ]
+            },
+            { 
+                id: 'dep_2', name: 'ENGLISH', code: 'E', badge: 'E', 
+                description: 'Department of English language, communicative skills, and global literature.', 
+                hod: 'Prof. A. K. Das',
+                staff: [
+                    { id: 'st_3', name: 'Prof. A. K. Das', designation: 'Lecturer & HOD', qualification: 'M.A., M.Phil', imageUrl: '', about: 'Focuses on 20th-century British poetry, phonetics, and communicative English proficiency.' },
+                    { id: 'st_4', name: 'Smt. S. Pattnaik', designation: 'Assistant Professor', qualification: 'M.A. (English)', imageUrl: '', about: 'Specializes in Indian English literature, gender studies, and language pedagogy.' }
+                ]
+            },
+            { 
+                id: 'dep_3', name: 'HISTORY', code: 'H', badge: 'H', 
+                description: 'Department of History studying ancient, medieval, modern Indian and world history.', 
+                hod: 'Dr. P. Nayak',
+                staff: [
+                    { id: 'st_5', name: 'Dr. P. Nayak', designation: 'Reader & HOD', qualification: 'M.A., Ph.D.', imageUrl: '', about: 'Specialist in Odisha Temple Architecture, regional epigraphy, and maritime history of Kalinga.' }
+                ]
+            },
+            { 
+                id: 'dep_4', name: 'POLITICAL SCIENCE', code: 'P', badge: 'P', 
+                description: 'Department of Political Science focusing on constitution, public administration and political theory.', 
+                hod: 'Prof. M. Mishra',
+                staff: [
+                    { id: 'st_6', name: 'Prof. M. Mishra', designation: 'Reader & HOD', qualification: 'M.A., M.Phil', imageUrl: '', about: 'Scholarly focus on Indian Democratic Institutions, Public Administration, and International Relations.' }
+                ]
+            },
+            { 
+                id: 'dep_5', name: 'PHYSICS', code: 'P', badge: 'P', 
+                description: 'Department of Physics with state-of-the-art laboratory facilities for optics, electronics, and mechanics.', 
+                hod: 'Dr. R. C. Panda',
+                staff: [
+                    { id: 'st_7', name: 'Dr. R. C. Panda', designation: 'Reader & HOD', qualification: 'M.Sc., Ph.D.', imageUrl: '', about: 'Researcher in Condensed Matter Physics and Materials Science with multiple international publications.' },
+                    { id: 'st_8', name: 'Sri B. K. Gouda', designation: 'Demonstrator / Lab In-Charge', qualification: 'B.Sc. (Hons)', imageUrl: '', about: 'Oversees optics, thermal physics, and electronics experimental apparatus.' }
+                ]
+            },
+            { 
+                id: 'dep_6', name: 'CHEMISTRY', code: 'C', badge: 'C', 
+                description: 'Department of Chemistry with organic, inorganic, and physical chemistry research labs.', 
+                hod: 'Dr. B. K. Sahu',
+                staff: [
+                    { id: 'st_9', name: 'Dr. B. K. Sahu', designation: 'Reader & HOD', qualification: 'M.Sc., Ph.D.', imageUrl: '', about: 'Specialist in Synthetic Organic Chemistry and Green Catalysis.' },
+                    { id: 'st_10', name: 'Smt. R. Biswal', designation: 'Lecturer', qualification: 'M.Sc. (Physical Chem)', imageUrl: '', about: 'Focus on chemical kinetics, electrochemistry, and environmental chemistry.' }
+                ]
+            },
+            { 
+                id: 'dep_7', name: 'MATHEMATICS', code: 'M', badge: 'M', 
+                description: 'Department of Mathematics offering pure and applied mathematical sciences.', 
+                hod: 'Prof. K. C. Jena',
+                staff: [
+                    { id: 'st_11', name: 'Prof. K. C. Jena', designation: 'Reader & HOD', qualification: 'M.Sc., M.Phil', imageUrl: '', about: 'Dedicated academician in Differential Equations, Real Analysis, and Operations Research.' }
+                ]
+            },
+            { 
+                id: 'dep_8', name: 'BOTANY', code: 'B', badge: 'B', 
+                description: 'Department of Botany with botanical garden, herbarium, and plant physiology facilities.', 
+                hod: 'Dr. N. K. Tripathy',
+                staff: [
+                    { id: 'st_12', name: 'Dr. N. K. Tripathy', designation: 'Reader & HOD', qualification: 'M.Sc., Ph.D.', imageUrl: '', about: 'Specialist in Plant Ecology, Biodiversity Conservation, and Medicinal Flora of Southern Odisha.' }
+                ]
+            },
+            { 
+                id: 'dep_9', name: 'ZOOLOGY', code: 'Z', badge: 'Z', 
+                description: 'Department of Zoology with museum, physiology, genetics, and biotechnology labs.', 
+                hod: 'Dr. S. Mohapatra',
+                staff: [
+                    { id: 'st_13', name: 'Dr. S. Mohapatra', designation: 'Reader & HOD', qualification: 'M.Sc., Ph.D.', imageUrl: '', about: 'Expert in Entomology, Environmental Biology, and Molecular Cytogenetics.' }
+                ]
+            },
+            { 
+                id: 'dep_10', name: 'COMMERCE', code: 'C', badge: 'C', 
+                description: 'Department of Commerce offering Accountancy, Business Studies, Taxation, and Finance.', 
+                hod: 'Prof. D. K. Pradhan',
+                staff: [
+                    { id: 'st_14', name: 'Prof. D. K. Pradhan', designation: 'Reader & HOD', qualification: 'M.Com, M.Phil', imageUrl: '', about: 'Specializes in Advanced Financial Accounting, Corporate Taxation, and Auditing.' },
+                    { id: 'st_15', name: 'Sri P. C. Mohanty', designation: 'Lecturer', qualification: 'M.Com, MBA', imageUrl: '', about: 'Focuses on Financial Management, Banking Regulation, and Entrepreneurship Development.' }
+                ]
+            }
+        ],
+        antiRaggingCommittee: [
+            { id: 'arc_1', slNo: 1, position: 'Chairman', name: 'Mr. Pranaba Prasad Panda', designation: 'Principal I/C', photoUrl: '/api/image/6b0bb547b87f886124f86ad6', contact: '+91 9438076636' },
+            { id: 'arc_2', slNo: 2, position: 'Member Secretary', name: 'Dr. S. K. Rath', designation: 'Reader in Odia & Academic Bursar', photoUrl: '', contact: '+91 9437123456' },
+            { id: 'arc_3', slNo: 3, position: 'Faculty Member', name: 'Prof. A. K. Das', designation: 'Lecturer in English', photoUrl: '', contact: '+91 9861001122' },
+            { id: 'arc_4', slNo: 4, position: 'Faculty Member', name: 'Dr. R. C. Panda', designation: 'Reader in Physics', photoUrl: '', contact: '+91 9438223344' },
+            { id: 'arc_5', slNo: 5, position: 'Police Administration Rep.', name: 'Inspector-in-Charge', designation: 'IIC, Aska Police Station', photoUrl: '', contact: '06822-273033' },
+            { id: 'arc_6', slNo: 6, position: 'Civil Administration Rep.', name: 'Tahasildar', designation: 'Executive Magistrate', photoUrl: '', contact: '06822-273022' },
+            { id: 'arc_7', slNo: 7, position: 'Local Media Representative', name: 'Sri K. C. Sahu', designation: 'Senior Press Representative', photoUrl: '', contact: '+91 9437889900' }
+        ],
+        tilesContent: {
+            administration: "The administration of Narayani Science Higher Secondary School is headed by the Principal I/C, assisted by senior faculty members and administrative staff.\n\n• Principal I/C: Mr. Pranaba Prasad Panda\n• Contact: +91 9438076636 / Narayani@gmail.com\n• Location: Athagada patana, Ganjam, Odisha - 761105",
+            courseOffered: "Narayani Science Higher Secondary School offers Higher Secondary (+2) and Degree courses in Science and Arts:\n\n• +2 Science: Physics, Chemistry, Mathematics, Biology, Information Technology\n• +2 Arts: History, Political Science, Economics, Odia, English",
+            scholarship: "Eligible students can apply for diverse financial assistance programs:\n\n• e-Medhabruti: Govt of Odisha merit scholarship for higher education.\n• PRERANA Post-Matric Scholarship: SC/ST/OBC/SEBC welfare scholarship.\n• National Scholarship Portal (NSP): Central government merit-cum-means assistance.\n• Kalia Scholarship: Financial assistance for children of farmers.\n• Banishree Scholarship: Financial support for differently-abled students."
+        },
+        importantLinks: [
+            { id: 'il_1', title: 'BU', fullName: 'Berhampur University', url: 'https://www.buodisha.edu.in', logoUrl: '' },
+            { id: 'il_2', title: 'HRMS', fullName: 'HRMS Odisha', url: 'https://hrmsodisha.gov.in', logoUrl: '' },
+            { id: 'il_3', title: 'EPFO', fullName: 'Employees Provident Fund', url: 'https://www.epfindia.gov.in', logoUrl: '' },
+            { id: 'il_4', title: 'IFMS', fullName: 'Integrated Financial Management', url: 'https://ifmsodisha.gov.in', logoUrl: '' },
+            { id: 'il_5', title: 'UGC', fullName: 'University Grants Commission', url: 'https://www.ugc.gov.in', logoUrl: '' },
+            { id: 'il_6', title: 'SAMS', fullName: 'Students Academic Management', url: 'https://samsodisha.gov.in', logoUrl: '' }
+        ],
+        address: "Athagada patana Ganjam , Odisha, 761105 ",
+        mapsUrl: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3758.5424066502223!2d84.80932237491446!3d19.604095481712257!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a22ae62e565bbad%3A0x513232a55c0daed7!2sNarayani%20Science%20College!5e0!3m2!1sen!2sin!4v1786206688045!5m2!1sen!2sin",
+        aboutUs: "Welcome to Narayani Science Higher Secondary School. We are dedicated to providing excellent education and fostering an environment of growth and innovation.",
+        stats: { firstYear: 128, secondYear: 128, totalStudents: 256 },
         feeStructure: {
-            admission_1st_yr: { general_boys: "", general_girls: "", scst_boys: "", scst_girls: "" },
-            readmission_2nd_yr: { general_boys: "", general_girls: "", scst_boys: "", scst_girls: "" }
+            admission_1st_yr: { general_boys: "5500", general_girls: "5400", scst_boys: "4900", scst_girls: "4800" },
+            readmission_2nd_yr: { general_boys: "4500", general_girls: "4400", scst_boys: "4300", scst_girls: "4200" }
         }
     },
+    gallery: [
+        { id: 'g_1', url: 'images/gallery1.svg', title: 'YRC DAY CELEBRATION' },
+        { id: 'g_2', url: 'images/gallery2.svg', title: 'NSS PLANTATION DRIVE' },
+        { id: 'g_3', url: 'images/gallery3.svg', title: 'ANNUAL SPORTS' },
+        { id: 'g_4', url: 'images/gallery4.svg', title: 'SCIENCE EXHIBITION' }
+    ],
     users: [
         { id: "admin", password: "admin", role: "admin", name: "System Administrator" }
     ],
@@ -88,6 +258,14 @@ socket.on('full_state_response', (state) => {
     }
     
     window._state = state;
+
+    // Persist latest public data into cache for instant reload
+    try {
+        if (state.collegeInfo) localStorage.setItem(NS_CACHE_COLLEGE_INFO, JSON.stringify(state.collegeInfo));
+        if (state.notices) localStorage.setItem(NS_CACHE_NOTICES, JSON.stringify(state.notices));
+        if (state.gallery) localStorage.setItem(NS_CACHE_GALLERY, JSON.stringify(state.gallery));
+        if (state.holidays) localStorage.setItem(NS_CACHE_HOLIDAYS, JSON.stringify(state.holidays));
+    } catch (e) {}
     
     // Trigger the initial app load if not already loaded
     if (window.initApp && !window.appInitialized) {
@@ -101,6 +279,14 @@ socket.on('full_state_response', (state) => {
 socket.on('state_updated', (payload) => {
     if (payload.key && payload.data !== undefined) {
         window._state[payload.key] = payload.data;
+
+        // Keep local cache synced
+        try {
+            if (payload.key === 'collegeInfo') localStorage.setItem(NS_CACHE_COLLEGE_INFO, JSON.stringify(payload.data));
+            if (payload.key === 'notices') localStorage.setItem(NS_CACHE_NOTICES, JSON.stringify(payload.data));
+            if (payload.key === 'gallery') localStorage.setItem(NS_CACHE_GALLERY, JSON.stringify(payload.data));
+            if (payload.key === 'holidays') localStorage.setItem(NS_CACHE_HOLIDAYS, JSON.stringify(payload.data));
+        } catch (e) {}
         
         // Security Sync: If the user database changes, verify user exists
         if (payload.key === 'users' && window.currentUser) {
@@ -161,12 +347,56 @@ const DB = {
                 n.noticeNumber = `NSHSS-${month}-${rand}`;
                 updated = true;
             }
+            if (n.isNewTag === undefined) {
+                n.isNewTag = true;
+                updated = true;
+            }
         });
         if (updated) DB.set('notices', notices);
         return notices;
     },
     getHolidays: () => DB.get('holidays') || [],
-    getCollegeInfo: () => DB.get('collegeInfo') || {},
+    getCollegeInfo: () => {
+        const raw = DB.get('collegeInfo') || {};
+        const def = DEFAULT_DATA.collegeInfo;
+
+        // Ensure departments have staff list, fallback to default department staff
+        const rawDeps = (raw.departments && raw.departments.length > 0) ? raw.departments : def.departments;
+        const departments = rawDeps.map((d, idx) => {
+            const defDep = def.departments.find(x => x.id === d.id || x.name === d.name) || def.departments[idx] || {};
+            return {
+                ...d,
+                staff: (d.staff && d.staff.length > 0) ? d.staff : (defDep.staff || [])
+            };
+        });
+
+        return {
+            ...def,
+            ...raw,
+            name: raw.name || def.name,
+            odiaName: raw.odiaName || def.odiaName,
+            affiliation: raw.affiliation || def.affiliation,
+            logoUrl: raw.logoUrl || def.logoUrl,
+            principal: raw.principal || def.principal,
+            principalDesignation: raw.principalDesignation || def.principalDesignation,
+            principalQualification: raw.principalQualification || def.principalQualification,
+            principalImageUrl: raw.principalImageUrl || def.principalImageUrl,
+            principalProfile: raw.principalProfile || def.principalProfile,
+            principalMessage: raw.principalMessage || def.principalMessage,
+            marqueeText: raw.marqueeText || def.marqueeText,
+            welcomeTitle: raw.welcomeTitle || def.welcomeTitle,
+            welcomeText: raw.welcomeText || def.welcomeText,
+            welcomeReadMore: raw.welcomeReadMore || def.welcomeReadMore,
+            stats: { ...def.stats, ...(raw.stats || {}) },
+            feeStructure: { ...def.feeStructure, ...(raw.feeStructure || {}) },
+            showcaseImages: (raw.showcaseImages && raw.showcaseImages.length > 0) ? raw.showcaseImages : def.showcaseImages,
+            quickLinks: (raw.quickLinks && raw.quickLinks.length > 0) ? raw.quickLinks : def.quickLinks,
+            departments: departments,
+            importantLinks: (raw.importantLinks && raw.importantLinks.length > 0) ? raw.importantLinks : def.importantLinks,
+            antiRaggingCommittee: (raw.antiRaggingCommittee && raw.antiRaggingCommittee.length > 0) ? raw.antiRaggingCommittee : def.antiRaggingCommittee,
+            tilesContent: { ...def.tilesContent, ...(raw.tilesContent || {}) }
+        };
+    },
     getAttendance: () => DB.get('attendance') || [],
     getExams: () => DB.get('exams') || [],
     getClassTests: () => DB.get('classTests') || [],
@@ -199,7 +429,11 @@ const DB = {
     getLibraryFines: () => DB.get('libraryFines') || [],
     getMoneyReceipts: () => DB.get('moneyReceipts') || [],
     getScholarships: () => DB.get('scholarships') || [],
-    getGallery: () => DB.get('gallery') || [],
+    getGallery: () => {
+        let g = DB.get('gallery') || [];
+        if (!g || g.length === 0) return DEFAULT_DATA.gallery;
+        return g;
+    },
     getMessages: () => DB.get('messages') || [],
     getTimetables: () => DB.get('timetables') || [],
 
@@ -453,9 +687,26 @@ const DB = {
         const month = String(now.getMonth() + 1).padStart(2, '0');
         const rand = Math.floor(10000 + Math.random() * 90000);
         notice.noticeNumber = notice.noticeNumber || `NSHSS-${month}-${rand}`;
+        notice.isNewTag = notice.isNewTag !== undefined ? notice.isNewTag : true;
         
         notices.unshift(notice);
         DB.set('notices', notices);
+    },
+    toggleNoticeNewTag: (id) => {
+        const notices = DB.getNotices();
+        const notice = notices.find(n => String(n.id) === String(id));
+        if (notice) {
+            notice.isNewTag = !notice.isNewTag;
+            DB.set('notices', notices);
+        }
+    },
+    updateNotice: (id, updates) => {
+        const notices = DB.getNotices();
+        const index = notices.findIndex(n => String(n.id) === String(id));
+        if (index !== -1) {
+            notices[index] = { ...notices[index], ...updates };
+            DB.set('notices', notices);
+        }
     },
     deleteNotice: (id) => {
         DB.set('notices', DB.getNotices().filter(n => String(n.id) !== String(id)));

@@ -383,20 +383,22 @@ function navigate(viewName, params = {}, force = false) {
         return;
     }
     
-    // Cleared by setAppContent
+    // Toggle global footer visibility (home has its own integrated footer)
+    const gFooter = document.getElementById('global-footer');
+    if (gFooter) {
+        gFooter.style.display = (viewName === 'home') ? 'none' : '';
+    }
     
     switch (viewName) {
         case 'home':
             setAppContent(renderHomeView(), force);
             setTimeout(() => {
-                if(window.triggerTypewriter) window.triggerTypewriter(0);
-                
-                // Show Welcome Gallery Popup if images exist and not shown in this session
-                const gallery = window._state?.gallery || [];
-                if (gallery.length > 0 && !sessionStorage.getItem('welcomeGalleryShown')) {
-                    showWelcomeGalleryPopup(gallery);
-                }
-            }, 100);
+                if (window.initPublicPortal) window.initPublicPortal();
+                if (window.triggerTypewriter) window.triggerTypewriter(0);
+            }, 50);
+            break;
+        case 'admin_website':
+            setAppContent(renderAdminLayout(renderAdminWebsite()), force);
             break;
         case 'admin':
             setAppContent(renderAdminLayout(renderAdminDashboard()), force);
@@ -488,11 +490,17 @@ function navigate(viewName, params = {}, force = false) {
 
 // --- Views Rendering ---
 
-// Home (Public Login)
+// Home (Public Portal)
 function renderHomeView() {
     const info = DB.getCollegeInfo();
     const notices = DB.getNotices();
     const holidays = DB.getHolidays();
+    const gallery = DB.getGallery();
+
+    if (typeof renderPublicPortal === 'function') {
+        return renderPublicPortal(info, notices, holidays, gallery);
+    }
+
     const stats = info.stats;
     
     const leadershipSlides = [
@@ -816,7 +824,7 @@ window.closeLeadershipModal = () => {
     document.getElementById('leadershipModal').classList.add('hidden');
 };
 
-// Initialization (called by data.js when DB state is ready)
+// Initialization (called by data.js when DB state is ready or on DOMContentLoaded)
 window.initApp = () => {
     window.appInitialized = true;
     updateCollegeHeader();
@@ -835,14 +843,34 @@ window.initApp = () => {
     }
 };
 
-// Show loading state initially
+// Render immediately if state is already hydrated (cached / default)
+function tryInstantInit() {
+    if (!window.appInitialized && window.initApp) {
+        const info = (typeof DB !== 'undefined' && typeof DB.getCollegeInfo === 'function') ? DB.getCollegeInfo() : null;
+        if (info && info.name) {
+            window.initApp();
+            return true;
+        }
+    }
+    return false;
+}
+
+// Check immediately when app.js loads
+tryInstantInit();
+
+// Also hook into DOMContentLoaded
 document.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('app-content').innerHTML = `
-        <div class="flex flex-col items-center justify-center h-full min-h-[50vh]">
-            <i class="fas fa-circle-notch fa-spin text-4xl text-primary mb-4"></i>
-            <p class="text-xl font-semibold text-gray-700 dark:text-gray-300">Connecting to Server...</p>
-        </div>
-    `;
+    if (tryInstantInit()) return;
+    
+    const appContent = document.getElementById('app-content');
+    if (appContent && !window.appInitialized) {
+        appContent.innerHTML = `
+            <div class="flex flex-col items-center justify-center h-full min-h-[50vh]">
+                <i class="fas fa-circle-notch fa-spin text-4xl text-primary mb-4"></i>
+                <p class="text-xl font-semibold text-gray-700 dark:text-gray-300">Connecting to Server...</p>
+            </div>
+        `;
+    }
 });
 
 // --- Welcome Gallery Popup ---
