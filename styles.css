@@ -1,8 +1,20 @@
 /* Custom Styles and Glassmorphism */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400;1,700&family=Noto+Sans+Odia:wght@400;500;600;700&display=swap');
 
 body {
-    font-family: 'Inter', sans-serif;
+    font-family: 'Times New Roman', Times, 'Tinos', serif;
+}
+
+button, input, select, textarea, p, h1, h2, h3, h4, h5, h6, span, a, div, li, td, th {
+    font-family: 'Times New Roman', Times, 'Tinos', serif;
+}
+
+.odia-text, .odia-text * {
+    font-family: 'Noto Sans Odia', 'Kalinga', 'Times New Roman', serif !important;
+}
+
+i.fa, i.fas, i.far, i.fab, .fa, .fas, .far, .fab, [class^="fa-"], [class*=" fa-"] {
+    font-family: "Font Awesome 6 Free", "Font Awesome 6 Brands", "FontAwesome" !important;
 }
 
 /* Custom Scrollbar */

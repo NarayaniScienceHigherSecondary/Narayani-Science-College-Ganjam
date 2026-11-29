@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans+Odia:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400;1,700&family=Noto+Sans+Odia:wght@400;500;600;700;800&display=swap');
 
 /* ==========================================================================
    Public Portal Styles - Modern Responsive UI & Sharp Mobile Typography
@@ -16,7 +16,7 @@
 }
 
 .public-portal {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: 'Times New Roman', Times, 'Tinos', serif;
   color: var(--asc-ink);
   background: #ffffff;
   line-height: 1.6;
@@ -25,6 +25,15 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+}
+
+.public-portal *:not(.fa):not(.fas):not(.far):not(.fab):not([class*="fa-"]) {
+  font-family: 'Times New Roman', Times, 'Tinos', serif;
+}
+
+.public-portal .odia-text,
+.public-portal .odia-text * {
+  font-family: 'Noto Sans Odia', 'Kalinga', 'Times New Roman', serif !important;
 }
 
 .public-portal * {
@@ -98,7 +107,7 @@
 
 .public-portal .mast-text .odia {
   margin: 3px 0 0;
-  font-family: 'Noto Sans Odia', 'Kalinga', 'Inter', -apple-system, sans-serif;
+  font-family: 'Noto Sans Odia', 'Kalinga', 'Times New Roman', serif;
   font-style: normal;
   font-weight: 700;
   font-size: clamp(0.9rem, 3.5vw, 1.45rem);
@@ -111,7 +120,7 @@
   margin: 0;
   color: #3a6b2a;
   font-weight: 700;
-  font-family: 'Inter', sans-serif;
+  font-family: 'Times New Roman', Times, 'Tinos', serif;
   font-size: clamp(0.75rem, 2.2vw, 1.05rem);
   line-height: 1.25;
 }
@@ -429,6 +438,230 @@
 }
 
 /* ==========================================================================
+   Student Strength Animated Counter Section
+   ========================================================================== */
+.public-portal .student-counter-section {
+  margin-top: 16px;
+  margin-bottom: 12px;
+}
+
+.public-portal .student-counter-box {
+  background: #ffffff;
+  border: 1.5px solid #0f766e;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(15, 118, 110, 0.08);
+  overflow: hidden;
+}
+
+.public-portal .student-counter-header {
+  background: linear-gradient(135deg, #0b5550, #0f766e);
+  color: #ffffff;
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  border-bottom: 2.5px solid var(--asc-gold);
+}
+
+.public-portal .sc-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.public-portal .sc-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--asc-gold);
+  text-transform: uppercase;
+}
+
+.public-portal .sc-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 0.02em;
+}
+
+.public-portal .sc-formula-pill {
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  padding: 4px 14px;
+  border-radius: 20px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+.public-portal .sc-pill-math {
+  font-size: 0.82rem;
+  color: #ffffff;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.public-portal .sc-pill-math strong {
+  color: var(--asc-gold);
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+
+.public-portal .student-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  padding: 16px;
+  background: #f8fafc;
+}
+
+.public-portal .sc-card {
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 14px 16px;
+  border: 1.5px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.public-portal .sc-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08);
+}
+
+.public-portal .sc-card-y1 {
+  border-top: 4px solid #0f766e;
+}
+
+.public-portal .sc-card-y2 {
+  border-top: 4px solid #4338ca;
+}
+
+.public-portal .sc-card-total {
+  border-top: 4px solid #d97706;
+  background: linear-gradient(#ffffff, #fffbeb);
+}
+
+.public-portal .sc-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.public-portal .sc-emoji {
+  font-size: 2.3rem;
+  line-height: 1;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.12));
+}
+
+.public-portal .sc-batch-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 12px;
+  letter-spacing: 0.03em;
+}
+
+.public-portal .sc-batch-y1 {
+  background: #ccfbf1;
+  color: #0f766e;
+  border: 1px solid #99f6e4;
+}
+
+.public-portal .sc-batch-y2 {
+  background: #e0e7ff;
+  color: #4338ca;
+  border: 1px solid #c7d2fe;
+}
+
+.public-portal .sc-batch-total {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+.public-portal .sc-number-row {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.public-portal .sc-count {
+  font-size: clamp(2rem, 4vw, 2.7rem);
+  font-weight: 900;
+  color: #0f172a;
+  line-height: 1;
+  font-family: 'Times New Roman', Times, serif;
+}
+
+.public-portal .sc-card-y1 .sc-count {
+  color: #0f766e;
+}
+
+.public-portal .sc-card-y2 .sc-count {
+  color: #4338ca;
+}
+
+.public-portal .sc-total-count {
+  color: #d97706;
+}
+
+.public-portal .sc-count-max {
+  font-size: 0.95rem;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.public-portal .sc-card-name {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #1e293b;
+  line-height: 1.25;
+}
+
+.public-portal .sc-card-sub {
+  margin: 3px 0 10px;
+  font-size: 0.8rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.public-portal .sc-meter {
+  width: 100%;
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.public-portal .sc-meter-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 3px;
+  transition: width 0.05s linear;
+}
+
+.public-portal .sc-fill-y1 {
+  background: linear-gradient(90deg, #14b8a6, #0f766e);
+}
+
+.public-portal .sc-fill-y2 {
+  background: linear-gradient(90deg, #6366f1, #4338ca);
+}
+
+.public-portal .sc-fill-total {
+  background: linear-gradient(90deg, #f59e0b, #d97706);
+}
+
+/* ==========================================================================
    Marquee Running Ticker
    ========================================================================== */
 .public-portal .marquee-row {
@@ -603,7 +836,7 @@
 
 .public-portal .principal figcaption {
   color: #15803d;
-  font-family: 'Inter', -apple-system, sans-serif;
+  font-family: 'Times New Roman', Times, 'Tinos', serif;
   font-weight: 800;
   font-size: 1.55rem;
   letter-spacing: 0.05em;
@@ -672,284 +905,184 @@
 }
 
 /* ==========================================================================
-   Tabbed Notice Board - Mobile Swipe Friendly
-/* ==========================================================================
-   Continuous Train-Type Notice Board - Responsive Mobile & Desktop
+   Simple Auto-Scrolling Notice Board (Bottom to Top)
    ========================================================================== */
 .public-portal .notice-board-section {
   margin-top: 36px;
 }
 
-.public-portal .train-notice-box {
-  border: 2px solid var(--asc-primary);
-  border-radius: 14px;
+.public-portal .simple-notice-box {
   background: #ffffff;
-  box-shadow: 0 6px 18px rgba(15, 118, 110, 0.12);
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
   overflow: hidden;
 }
 
-.public-portal .train-notice-header {
-  background: linear-gradient(135deg, var(--asc-primary-dark), var(--asc-primary));
+.public-portal .simple-notice-header {
+  background: #0f766e;
   color: #ffffff;
-  padding: 14px 18px;
+  padding: 12px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  border-bottom: 3px solid var(--asc-gold);
 }
 
-.public-portal .train-title-group {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.public-portal .train-icon {
-  width: 44px;
-  height: 44px;
-  background: rgba(255, 255, 255, 0.15);
-  border: 1.5px solid rgba(255, 255, 255, 0.3);
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.25rem;
-  color: var(--asc-gold);
-  flex-shrink: 0;
-}
-
-.public-portal .train-title {
-  margin: 0;
-  font-size: clamp(1.2rem, 3.5vw, 1.55rem);
-  font-weight: 800;
-  letter-spacing: 0.03em;
-  color: #ffffff;
-}
-
-.public-portal .train-subtitle {
-  margin: 2px 0 0;
-  font-size: 0.85rem;
-  color: #d1fae5;
-  font-weight: 500;
-}
-
-.public-portal .train-controls {
+.public-portal .simple-notice-title-wrap {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.public-portal .train-count-badge {
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+.public-portal .simple-notice-title-wrap i {
+  color: #f5b942;
+  font-size: 1.15rem;
+}
+
+.public-portal .simple-notice-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+}
+
+.public-portal .simple-notice-count {
+  background: rgba(255, 255, 255, 0.2);
   color: #ffffff;
   font-size: 0.75rem;
   font-weight: 700;
-  padding: 4px 10px;
+  padding: 3px 10px;
   border-radius: 20px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
-.public-portal .train-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  background: rgba(255, 255, 255, 0.15);
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.95rem;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.public-portal .train-btn:hover,
-.public-portal .train-btn:active {
-  background: var(--asc-gold);
-  color: #1f2933;
-  transform: translateY(-1px);
-}
-
-.public-portal .train-viewport {
-  height: 360px;
-  overflow-y: auto;
-  padding: 10px 14px;
-  background: #f8fafc;
-  scroll-behavior: smooth;
+.public-portal .simple-notice-viewport {
+  height: 340px;
+  overflow: hidden;
+  background: #ffffff;
   position: relative;
+  cursor: pointer;
 }
 
-.public-portal .train-track {
+.public-portal .simple-notice-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  position: relative;
+  will-change: transform;
 }
 
-.public-portal .train-item {
-  background: #ffffff;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 12px 14px;
+.public-portal .simple-notice-item {
   display: flex;
   align-items: center;
   gap: 14px;
+  padding: 14px 18px;
+  border-bottom: 1px solid #f1f5f9;
+  background: #ffffff;
+  transition: background-color 0.15s ease;
   cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
 }
 
-.public-portal .train-item:hover {
-  transform: translateX(4px);
-  border-color: var(--asc-primary);
-  box-shadow: 0 4px 12px rgba(15, 118, 110, 0.1);
-  background: #f0fdfa;
+.public-portal .simple-notice-item:hover {
+  background-color: #f8fafc;
 }
 
-.public-portal .train-item-side {
-  flex-shrink: 0;
-}
-
-.public-portal .train-cal {
-  width: 52px;
-  height: 52px;
-  background: var(--asc-primary-dark);
-  color: #ffffff;
-  border-radius: 8px;
+.public-portal .simple-notice-date-badge {
+  width: 50px;
+  height: 50px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   text-align: center;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 }
 
-.public-portal .train-cal-day {
-  font-size: 1.25rem;
+.public-portal .simple-notice-date-badge .s-day {
+  font-size: 1.15rem;
   font-weight: 800;
+  color: #0f766e;
   line-height: 1;
 }
 
-.public-portal .train-cal-month {
+.public-portal .simple-notice-date-badge .s-month {
   font-size: 0.65rem;
   font-weight: 700;
-  color: var(--asc-gold);
+  color: #64748b;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
   margin-top: 2px;
 }
 
-.public-portal .train-item-main {
-  flex-grow: 1;
+.public-portal .simple-notice-body {
+  flex: 1;
   min-width: 0;
 }
 
-.public-portal .train-meta {
+.public-portal .simple-notice-meta {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 4px;
+  margin-bottom: 3px;
 }
 
-.public-portal .new-tag-pill {
-  background: linear-gradient(135deg, #dc2626, #ef4444);
+.public-portal .simple-new-tag {
+  background: #dc2626;
   color: #ffffff;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 800;
-  padding: 2px 8px;
-  border-radius: 9999px;
-  display: inline-flex;
-  align-items: center;
-  box-shadow: 0 2px 6px rgba(220, 38, 38, 0.35);
-  animation: pulse-glow 2s infinite;
+  padding: 1px 6px;
+  border-radius: 3px;
+  letter-spacing: 0.04em;
 }
 
-@keyframes pulse-glow {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.88; transform: scale(1.04); }
-}
-
-.public-portal .ref-badge {
+.public-portal .simple-ref-tag {
   background: #f1f5f9;
-  border: 1px solid #cbd5e1;
   color: #475569;
-  font-size: 0.7rem;
+  border: 1px solid #cbd5e1;
+  font-size: 0.68rem;
   font-weight: 700;
   padding: 1px 6px;
-  border-radius: 4px;
+  border-radius: 3px;
 }
 
-.public-portal .train-date {
+.public-portal .simple-notice-full-date {
   font-size: 0.75rem;
-  color: #64748b;
-  font-weight: 600;
+  color: #94a3b8;
+  font-weight: 500;
 }
 
-.public-portal .pinned-badge {
-  background: #fef3c7;
-  color: #92400e;
-  border: 1px solid #fde68a;
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 4px;
-}
-
-.public-portal .train-item-title {
+.public-portal .simple-notice-title-text {
   margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
+  font-size: 0.98rem;
+  font-weight: 600;
   color: #1e293b;
-  line-height: 1.35;
-}
-
-.public-portal .train-item:hover .train-item-title {
-  color: var(--asc-primary);
-}
-
-.public-portal .train-item-excerpt {
-  margin: 4px 0 0;
-  font-size: 0.85rem;
-  color: #64748b;
   line-height: 1.4;
 }
 
-.public-portal .train-item-attach {
-  margin-top: 4px;
-  font-size: 0.75rem;
-  color: var(--asc-primary);
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
+.public-portal .simple-notice-item:hover .simple-notice-title-text {
+  color: #0f766e;
 }
 
-.public-portal .train-item-arrow {
-  color: #94a3b8;
-  font-size: 1.1rem;
-  flex-shrink: 0;
-  transition: transform 0.15s, color 0.15s;
-}
-
-.public-portal .train-item:hover .train-item-arrow {
-  color: var(--asc-primary);
-  transform: translateX(3px);
-}
-
-.public-portal .train-footer {
-  background: #f1f5f9;
-  border-top: 1px solid #e2e8f0;
-  padding: 8px 16px;
-  font-size: 0.8rem;
-  color: #64748b;
-  text-align: center;
+.public-portal .simple-notice-attach {
+  margin-top: 3px;
+  font-size: 0.78rem;
+  color: #0f766e;
   font-weight: 500;
+}
+
+.public-portal .simple-notice-arrow {
+  color: #cbd5e1;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+.public-portal .simple-notice-item:hover .simple-notice-arrow {
+  color: #0f766e;
 }
 
 /* ==========================================================================
@@ -1085,33 +1218,42 @@
   transition: background 0.15s;
 }
 
-.public-portal .dep-pills {
+}
+
+.public-portal .dep-dots {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
   justify-content: center;
-  margin-top: 16px;
-}
-
-.public-portal .dep-pill {
-  padding: 5px 12px;
-  border-radius: 20px;
-  font-size: 0.88rem;
-  font-weight: 700;
-  background: #e2e8f0;
-  color: #334155;
-  cursor: pointer;
-  transition: all 0.15s;
-  border: 1px solid transparent;
-  min-height: 36px;
-  display: inline-flex;
   align-items: center;
+  gap: 8px;
+  margin-top: 14px;
 }
 
-.public-portal .dep-pill.active,
-.public-portal .dep-pill:hover {
+.public-portal .dep-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: none;
+  background: #cbd5e1;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  padding: 0;
+}
+
+.public-portal .dep-dot.active {
   background: var(--asc-primary);
-  color: #ffffff;
+  transform: scale(1.3);
+  box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.3);
+}
+
+.public-portal .gallery-action-wrap {
+  margin: 20px 0 24px;
+  text-align: center;
+}
+
+.public-portal .gallery-action-wrap .btn.red {
+  font-size: 1.15rem;
+  padding: 10px 28px;
+  box-shadow: 0 4px 10px rgba(217, 72, 15, 0.25);
 }
 
 /* ==========================================================================
@@ -1166,13 +1308,14 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  height: 95px;
-  border: 1.5px solid #94a3b8;
+  justify-content: flex-start;
+  min-height: 112px;
+  height: auto;
+  border: 1.5px solid #cbd5e1;
   border-radius: 10px;
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.08);
-  padding: 6px;
-  background: linear-gradient(#ffffff, #f1f5f9);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.06);
+  padding: 8px 4px 6px;
+  background: #ffffff;
   transition: all 0.15s;
   text-align: center;
 }
@@ -1183,23 +1326,29 @@
 }
 
 .public-portal .ilinks .ilink-logo {
-  height: 38px;
-  width: 38px;
+  height: 36px;
+  width: 36px;
   object-fit: contain;
-  margin-bottom: 2px;
+  margin-bottom: 3px;
+  flex-shrink: 0;
 }
 
 .public-portal .ilinks b {
   color: var(--asc-navy);
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   font-weight: 800;
+  line-height: 1.2;
+  margin-bottom: 2px;
 }
 
 .public-portal .ilinks span {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   color: #64748b;
-  line-height: 1.1;
+  line-height: 1.25;
   display: block;
+  word-break: normal;
+  overflow-wrap: break-word;
+  padding: 0 2px;
 }
 
 /* ==========================================================================
@@ -1246,43 +1395,55 @@
   box-shadow: 0 3px 8px rgba(15, 118, 110, 0.25);
 }
 
-.public-portal .mapbox {
-  display: block;
-  position: relative;
-  height: 200px;
-  margin-top: 18px;
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.08) 25%, transparent 25% 50%, rgba(255, 255, 255, 0.08) 50% 75%, transparent 75%) 0 0/30px 30px,
-    linear-gradient(#4d6b43, #3b5233);
+/* ==========================================================================
+   Map Container (Embedded Interactive Google Map)
+   ========================================================================== */
+.public-portal .map-container {
+  width: 100%;
+  margin: 22px 0 0;
+  background: #f1f5f9;
+  border-top: 3px solid var(--asc-primary);
+  border-bottom: 3px solid var(--asc-primary);
+  line-height: 0;
   overflow: hidden;
+  position: relative;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.1);
 }
 
-.public-portal .mapbox span {
-  position: absolute;
-  left: 12px;
-  top: 12px;
-  background: #ffffff;
-  color: #1a73e8;
-  padding: 8px 14px;
-  border-radius: 5px;
-  font-size: 1rem;
-  font-weight: 700;
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.2);
-  z-index: 5;
+.public-portal .map-container iframe {
+  display: block;
+  width: 100%;
+  height: 450px;
+  border: 0;
 }
 
-.public-portal .mapbox em {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  color: #ffffff;
-  font-style: normal;
-  font-size: 1.05rem;
+.public-portal .map-action-bar {
+  background: #0b5550;
   text-align: center;
-  text-shadow: 0 2px 4px #000;
-  width: 90%;
-  z-index: 5;
+  padding: 10px 16px;
+  line-height: normal;
+}
+
+.public-portal .map-direct-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 8px 18px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 20px;
+  transition: all 0.2s;
+  text-decoration: none;
+}
+
+.public-portal .map-direct-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  transform: translateY(-1px);
 }
 
 .public-portal .foot-cols {
@@ -1418,43 +1579,73 @@
     height: 38px;
   }
 
-  .public-portal .train-notice-header {
-    padding: 12px 14px;
+  .public-portal .simple-notice-viewport {
+    height: 320px;
   }
 
-  .public-portal .train-title {
-    font-size: 1.05rem;
-  }
-
-  .public-portal .train-subtitle {
-    font-size: 0.75rem;
-  }
-
-  .public-portal .train-item {
-    padding: 10px 12px;
+  .public-portal .simple-notice-item {
+    padding: 11px 12px;
     gap: 10px;
   }
 
-  .public-portal .train-item-title {
-    font-size: 0.95rem;
+  .public-portal .simple-notice-date-badge {
+    width: 44px;
+    height: 44px;
+  }
+
+  .public-portal .simple-notice-date-badge .s-day {
+    font-size: 1rem;
+  }
+
+  .public-portal .simple-notice-date-badge .s-month {
+    font-size: 0.6rem;
+  }
+
+  .public-portal .simple-notice-title-text {
+    font-size: 0.9rem;
     line-height: 1.35;
   }
 
-  .public-portal .train-item-excerpt {
-    font-size: 0.8rem;
+  .public-portal .slider {
+    height: clamp(210px, 56vw, 320px);
   }
 
-  .public-portal .train-cal {
-    width: 46px;
-    height: 46px;
+  .public-portal .slide-emblem {
+    display: none !important;
   }
 
-  .public-portal .train-cal-day {
-    font-size: 1.1rem;
+  .public-portal .slide img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
-  .public-portal .train-cal-month {
-    font-size: 0.6rem;
+  .public-portal .marquee-row {
+    background: #f0fdf4;
+    border-top: 1px solid #bbf7d0;
+    border-bottom: 1px solid #bbf7d0;
+    margin-top: 10px;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .public-portal .mega {
+    width: 40px;
+    height: 38px;
+    border-radius: 4px 0 0 4px;
+    background: var(--asc-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .public-portal .marquee {
+    border-bottom: none;
+    padding: 6px 8px;
+  }
+
+  .public-portal .lace {
+    display: none !important;
   }
 
   .public-portal .q span {
@@ -1465,6 +1656,38 @@
     font-size: 1.2rem;
   }
 
+  .public-portal .ilinks {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .public-portal .ilinks a {
+    height: auto;
+    min-height: 116px;
+    padding: 10px 4px 8px;
+    justify-content: flex-start;
+  }
+
+  .public-portal .ilinks .ilink-logo {
+    height: 34px;
+    width: 34px;
+    margin-bottom: 4px;
+  }
+
+  .public-portal .ilinks b {
+    font-size: 0.95rem;
+    line-height: 1.2;
+    margin-bottom: 2px;
+  }
+
+  .public-portal .ilinks span {
+    font-size: 0.68rem;
+    line-height: 1.2;
+    word-break: normal;
+    overflow-wrap: break-word;
+    padding: 0 2px;
+  }
+
   .public-portal .foot-top h3 {
     font-size: 1.2rem;
   }
@@ -1473,21 +1696,34 @@
     font-size: 0.9rem;
   }
 
-  .public-portal .mapbox span {
-    font-size: 0.85rem;
-    padding: 6px 10px;
+  .public-portal .map-container iframe {
+    height: 280px;
   }
 
-  .public-portal .mapbox em {
-    font-size: 0.9rem;
+  .public-portal .student-cards-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 10px;
   }
 
-  .public-portal .foot-cols h4 {
-    font-size: 1rem;
+  .public-portal .sc-card {
+    padding: 12px 14px;
   }
 
-  .public-portal .foot-cols li {
-    font-size: 0.85rem;
+  .public-portal .sc-emoji {
+    font-size: 1.85rem;
+  }
+
+  .public-portal .sc-count {
+    font-size: 2.1rem;
+  }
+
+  .public-portal .sc-card-name {
+    font-size: 0.96rem;
+  }
+
+  .public-portal .sc-title {
+    font-size: 1.05rem;
   }
 }
 

@@ -208,7 +208,7 @@ const DEFAULT_DATA = {
             { id: 'il_6', title: 'SAMS', fullName: 'Students Academic Management', url: 'https://samsodisha.gov.in', logoUrl: '' }
         ],
         address: "Athagada patana Ganjam , Odisha, 761105 ",
-        mapsUrl: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3758.5424066502223!2d84.80932237491446!3d19.604095481712257!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a22ae62e565bbad%3A0x513232a55c0daed7!2sNarayani%20Science%20College!5e0!3m2!1sen!2sin!4v1786206688045!5m2!1sen!2sin",
+        mapsUrl: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3758.542406084658!2d84.8076924681919!3d19.60409550591891!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a22ae62e565bbad%3A0x513232a55c0daed7!2sNarayani%20Science%20College!5e0!3m2!1sen!2sin",
         aboutUs: "Welcome to Narayani Science Higher Secondary School. We are dedicated to providing excellent education and fostering an environment of growth and innovation.",
         stats: { firstYear: 128, secondYear: 128, totalStudents: 256 },
         feeStructure: {

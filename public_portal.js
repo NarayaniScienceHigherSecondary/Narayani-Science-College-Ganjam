@@ -58,7 +58,6 @@ window.renderPublicPortal = function(info, notices, holidays, gallery) {
                     <li><a href="#tiles" onclick="closeAscMenu()"><i class="fas fa-user-shield md:hidden mr-2"></i> Administration</a></li>
                     <li><a href="#departments" onclick="closeAscMenu()"><i class="fas fa-graduation-cap md:hidden mr-2"></i> Departments</a></li>
                     <li><a href="#notices" onclick="closeAscMenu()"><i class="fas fa-bullhorn md:hidden mr-2"></i> Notices</a></li>
-                    <li><a href="#quick" onclick="closeAscMenu()"><i class="fas fa-link md:hidden mr-2"></i> Quick Links</a></li>
                     <li><a href="#gallery" onclick="closeAscMenu()"><i class="fas fa-images md:hidden mr-2"></i> Gallery</a></li>
                     <li><a href="#contact" onclick="closeAscMenu()"><i class="fas fa-envelope md:hidden mr-2"></i> Contact</a></li>
                     <li><a href="javascript:void(0)" onclick="closeAscMenu(); openPublicLoginModal();" class="nav-login-item"><i class="fas fa-sign-in-alt mr-2"></i> Login</a></li>
@@ -113,18 +112,86 @@ window.renderPublicPortal = function(info, notices, holidays, gallery) {
             </div>
         </section>
 
+        <!-- Student Strength Counter (Unique Animated Widget) -->
+        <section class="wrap student-counter-section" id="student-strength">
+            <div class="student-counter-box">
+                <div class="student-counter-header">
+                    <div class="sc-header-left">
+                        <span class="sc-badge"><i class="fas fa-graduation-cap mr-1 text-teal-600"></i> ENROLLMENT STRENGTH</span>
+                        <h3 class="sc-title">Students Strength Overview</h3>
+                    </div>
+                </div>
+
+                <div class="student-cards-grid">
+                    <!-- +2 1st Year Card -->
+                    <div class="sc-card sc-card-y1">
+                        <div class="sc-card-top">
+                            <span class="sc-emoji" role="img" aria-label="1st Year Student">🧑‍🎓</span>
+                            <span class="sc-batch-badge sc-batch-y1">+2 1st Year</span>
+                        </div>
+                        <div class="sc-content">
+                            <div class="sc-number-row">
+                                <span class="sc-count" id="countY1">0</span>
+                                <span class="sc-count-max">/ 128</span>
+                            </div>
+                            <h4 class="sc-card-name">+2 1st Year Students</h4>
+                            <p class="sc-card-sub">Junior Batch Enrolled</p>
+                        </div>
+                        <div class="sc-meter">
+                            <div class="sc-meter-fill sc-fill-y1" id="meterY1"></div>
+                        </div>
+                    </div>
+
+                    <!-- +2 2nd Year Card -->
+                    <div class="sc-card sc-card-y2">
+                        <div class="sc-card-top">
+                            <span class="sc-emoji" role="img" aria-label="2nd Year Student">👨‍🎓</span>
+                            <span class="sc-batch-badge sc-batch-y2">+2 2nd Year</span>
+                        </div>
+                        <div class="sc-content">
+                            <div class="sc-number-row">
+                                <span class="sc-count" id="countY2">0</span>
+                                <span class="sc-count-max">/ 128</span>
+                            </div>
+                            <h4 class="sc-card-name">+2 2nd Year Students</h4>
+                            <p class="sc-card-sub">Senior Batch Enrolled</p>
+                        </div>
+                        <div class="sc-meter">
+                            <div class="sc-meter-fill sc-fill-y2" id="meterY2"></div>
+                        </div>
+                    </div>
+
+                    <!-- Total Students Card -->
+                    <div class="sc-card sc-card-total">
+                        <div class="sc-card-top">
+                            <span class="sc-emoji" role="img" aria-label="Total Students">👥</span>
+                            <span class="sc-batch-badge sc-batch-total">Total Strength</span>
+                        </div>
+                        <div class="sc-content">
+                            <div class="sc-number-row">
+                                <span class="sc-count sc-total-count" id="countTotal">0</span>
+                                <span class="sc-count-max">/ 256</span>
+                            </div>
+                            <h4 class="sc-card-name">Total Enrolled Students</h4>
+                            <p class="sc-card-sub">All Batches Combined</p>
+                        </div>
+                        <div class="sc-meter">
+                            <div class="sc-meter-fill sc-fill-total" id="meterTotal"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- Running Announcement Marquee -->
         <div class="marquee-row">
             <span class="mega" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="28" height="28" fill="#fff">
-                    <path d="M3 10v4h3l5 4V6L6 10zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/>
-                </svg>
+                <i class="fas fa-bullhorn text-white text-base"></i>
             </span>
             <div class="marquee">
                 <span>${info.marqueeText || 'Welcome to Narayani Science Higher Secondary School  • Admissions and notices are published on this website • Verify your exam schedules and department updates regularly'}</span>
             </div>
         </div>
-        <div class="lace" aria-hidden="true"></div>
 
         <!-- Action Tiles Section (4 Core Tiles: Administration, Course Offered, Anti-Ragging Committee, Scholarship) -->
         <section class="wrap tiles-section" id="tiles">
@@ -174,88 +241,51 @@ window.renderPublicPortal = function(info, notices, holidays, gallery) {
             </div>
         </section>
 
-        <!-- Continuous Train-Type Notice Board Section -->
+        <!-- Simple Auto-Scrolling Notice Board Section -->
         <section class="wrap notice-board-section" id="notices">
-            <div class="train-notice-box">
-                <div class="train-notice-header">
-                    <div class="train-title-group">
-                        <span class="train-icon"><i class="fas fa-bullhorn"></i></span>
-                        <div>
-                            <h3 class="train-title">COLLEGE NOTICE BOARD</h3>
-                            <p class="train-subtitle">Official notifications, circulars and student alerts (Continuous Feed)</p>
-                        </div>
+            <div class="simple-notice-box">
+                <div class="simple-notice-header">
+                    <div class="simple-notice-title-wrap">
+                        <i class="fas fa-bullhorn mr-2"></i>
+                        <h3 class="simple-notice-title">NOTICE BOARD</h3>
                     </div>
-                    <div class="train-controls">
-                        <span class="train-count-badge">${notices.length} Notices</span>
-                        <button class="train-btn" onclick="stepTrainNotice(-1)" title="Scroll Up" aria-label="Scroll Up">
-                            <i class="fas fa-chevron-up"></i>
-                        </button>
-                        <button class="train-btn" onclick="stepTrainNotice(1)" title="Scroll Down" aria-label="Scroll Down">
-                            <i class="fas fa-chevron-down"></i>
-                        </button>
-                        <button class="train-btn train-pause-btn" id="trainPauseBtn" onclick="toggleTrainNoticeScroll()" title="Pause/Resume Feed" aria-label="Pause/Resume Feed">
-                            <i class="fas fa-pause"></i>
-                        </button>
-                    </div>
+                    <span class="simple-notice-count">${notices.length} Notices</span>
                 </div>
 
-                <div class="train-viewport custom-scrollbar" id="trainNoticeViewport" onmouseenter="pauseTrainNotice()" onmouseleave="resumeTrainNotice()" ontouchstart="pauseTrainNotice()" ontouchend="resumeTrainNotice()">
-                    <ul class="train-track" id="trainNoticeTrack">
+                <div class="simple-notice-viewport" id="trainNoticeViewport" onmouseenter="pauseTrainNotice()" onmouseleave="resumeTrainNotice()" ontouchstart="pauseTrainNotice()" ontouchend="resumeTrainNotice()">
+                    <ul class="simple-notice-list" id="trainNoticeTrack">
                         ${notices.length > 0 ? notices.map((n, idx) => `
-                            <li class="train-item" onclick="openPublicNoticeModal('${n.id}')">
-                                <div class="train-item-side">
-                                    <div class="train-cal">
-                                        <span class="train-cal-day">${(n.date || '').split('-')[2] || (idx + 1)}</span>
-                                        <span class="train-cal-month">${formatNoticeMonth(n.date)}</span>
-                                    </div>
+                            <li class="simple-notice-item" onclick="openPublicNoticeModal('${n.id}')">
+                                <div class="simple-notice-date-badge">
+                                    <span class="s-day">${(n.date || '').split('-')[2] || (idx + 1)}</span>
+                                    <span class="s-month">${formatNoticeMonth(n.date)}</span>
                                 </div>
-                                <div class="train-item-main">
-                                    <div class="train-meta">
-                                        ${n.isNewTag ? `<span class="new-tag-pill"><i class="fas fa-fire mr-1"></i>NEW</span>` : ''}
-                                        ${n.noticeNumber ? `<span class="ref-badge">Ref: ${n.noticeNumber}</span>` : ''}
-                                        <span class="train-date"><i class="far fa-clock mr-1"></i>${n.date || 'Recent'}</span>
-                                        ${n.pinned ? `<span class="pinned-badge"><i class="fas fa-thumbtack mr-1"></i>Pinned</span>` : ''}
+                                <div class="simple-notice-body">
+                                    <div class="simple-notice-meta">
+                                        ${n.isNewTag ? `<span class="simple-new-tag">NEW</span>` : ''}
+                                        ${n.noticeNumber ? `<span class="simple-ref-tag">Ref: ${n.noticeNumber}</span>` : ''}
+                                        <span class="simple-notice-full-date">${n.date || 'Recent'}</span>
                                     </div>
-                                    <h4 class="train-item-title">${n.title}</h4>
-                                    ${n.content ? `<p class="train-item-excerpt">${(n.content || '').substring(0, 160)}${(n.content || '').length > 160 ? '...' : ''}</p>` : ''}
+                                    <h4 class="simple-notice-title-text">${n.title}</h4>
                                     ${n.attachmentName || n.attachmentData ? `
-                                        <div class="train-item-attach">
-                                            <i class="fas fa-paperclip text-teal-600 mr-1"></i>
-                                            <span>Attachment: ${n.attachmentName || 'Official Document'}</span>
+                                        <div class="simple-notice-attach">
+                                            <i class="fas fa-paperclip mr-1"></i>
+                                            <span>${n.attachmentName || 'Attachment Available'}</span>
                                         </div>
                                     ` : ''}
                                 </div>
-                                <div class="train-item-arrow">
+                                <div class="simple-notice-arrow">
                                     <i class="fas fa-chevron-right"></i>
                                 </div>
                             </li>
                         `).join('') : `
-                            <li class="train-item empty-notice">
-                                <div class="train-item-main text-center p-8 text-gray-500">
-                                    <i class="fas fa-folder-open text-4xl mb-2 text-teal-600"></i>
-                                    <p class="font-bold text-base">No college notices published yet.</p>
-                                </div>
+                            <li class="simple-notice-item empty-notice text-center p-8 text-gray-500">
+                                <i class="fas fa-folder-open text-3xl mb-2 text-teal-600"></i>
+                                <p class="font-bold text-base">No college notices published yet.</p>
                             </li>
                         `}
                     </ul>
                 </div>
-                
-                <div class="train-footer">
-                    <span><i class="fas fa-info-circle mr-1"></i> Continuous train feed • Hover or touch to pause • Click notice to view &amp; download attachments</span>
-                </div>
-            </div>
-        </section>
-
-        <!-- Quick Links Section -->
-        <section class="wrap" id="quick">
-            <h2 class="sec">QUICK LINKS</h2>
-            <div class="qgrid">
-                ${quickLinks.map(q => `
-                    <a class="q" href="${q.url || '#'}" ${q.url && q.url.startsWith('http') ? 'target="_blank" rel="noopener"' : ''} onclick="${!q.url || q.url === '#' ? `handleQuickLinkClick('${q.title}')` : ''}">
-                        <i><i class="${q.icon || 'fas fa-link'}"></i></i>
-                        <span>${q.title}</span>
-                    </a>
-                `).join('')}
             </div>
         </section>
 
@@ -274,14 +304,13 @@ window.renderPublicPortal = function(info, notices, holidays, gallery) {
                 <button class="dnav" id="dnext" onclick="navigateAscDepartment(1)" aria-label="Next department">&#10095;</button>
             </div>
             
-            <!-- Quick Department Pills for 1-click select -->
-            <div class="dep-pills">
-                ${departments.map((dep, idx) => `
-                    <button class="dep-pill ${idx === 0 ? 'active' : ''}" onclick="selectAscDepartment(${idx})" id="dep-pill-${idx}">
-                        ${dep.name}
-                    </button>
-                `).join('')}
-            </div>
+            ${departments.length > 1 ? `
+                <div class="dep-dots" id="depDots">
+                    ${departments.map((_, idx) => `
+                        <button class="dep-dot ${idx === 0 ? 'active' : ''}" onclick="selectAscDepartment(${idx})" aria-label="Department ${idx + 1}"></button>
+                    `).join('')}
+                </div>
+            ` : ''}
         </section>
 
         <!-- Image Gallery Section -->
@@ -295,7 +324,7 @@ window.renderPublicPortal = function(info, notices, holidays, gallery) {
                     </figure>
                 `).join('')}
             </div>
-            <p class="center">
+            <p class="center gallery-action-wrap">
                 <button class="btn red" onclick="openAllGalleryModal()">View All</button>
             </p>
         </section>
@@ -326,33 +355,21 @@ window.renderPublicPortal = function(info, notices, holidays, gallery) {
                 </a>
             </div>
 
-            <!-- Interactive Map Banner -->
-            <a class="mapbox" href="${info.mapsUrl || 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3758.5424066502223!2d84.80932237491446!3d19.604095481712257!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a22ae62e565bbad%3A0x513232a55c0daed7!2sNarayani%20Science%20College!5e0!3m2!1sen!2sin!4v1786206688045!5m2!1sen!2sin'}" target="_blank" rel="noopener">
-                <span><i class="fas fa-map-marked-alt mr-2"></i> Open in Maps</span>
-                <em>${info.name || 'Narayani Science Higher Secondary School'}, Athagada patana, Ganjam</em>
-            </a>
-
-            <!-- Footer Columns -->
-            <div class="wrap foot-cols">
-                <div>
-                    <h4>Student Facilities</h4>
-                    <ul>
-                        <li><i class="fas fa-angle-right mr-2 text-teal-600"></i> Career Development & Counseling</li>
-                        <li><i class="fas fa-angle-right mr-2 text-teal-600"></i> Campus Information & Wi-Fi</li>
-                        <li><i class="fas fa-angle-right mr-2 text-teal-600"></i> Central College Library</li>
-                        <li><i class="fas fa-angle-right mr-2 text-teal-600"></i> Hostel Accommodation</li>
-                        <li><i class="fas fa-angle-right mr-2 text-teal-600"></i> NSS & Youth Red Cross</li>
-                    </ul>
-                </div>
-                <div>
-                    <h4>Useful Links</h4>
-                    <ul>
-                        <li><a href="https://www.ugc.gov.in" target="_blank" rel="noopener"><i class="fas fa-external-link-alt mr-2 text-xs"></i> UGC</a></li>
-                        <li><a href="http://naac.gov.in" target="_blank" rel="noopener"><i class="fas fa-external-link-alt mr-2 text-xs"></i> NAAC</a></li>
-                        <li><a href="https://odisha.gov.in" target="_blank" rel="noopener"><i class="fas fa-external-link-alt mr-2 text-xs"></i> Govt. Of Odisha</a></li>
-                        <li><a href="https://www.buodisha.edu.in" target="_blank" rel="noopener"><i class="fas fa-external-link-alt mr-2 text-xs"></i> Berhampur University</a></li>
-                        <li><a href="https://samsodisha.gov.in" target="_blank" rel="noopener"><i class="fas fa-external-link-alt mr-2 text-xs"></i> SAMS Odisha</a></li>
-                    </ul>
+            <!-- College Location Map -->
+            <div class="map-container">
+                <iframe
+                    src="${info.mapsUrl || 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3758.542406084658!2d84.8076924681919!3d19.60409550591891!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a22ae62e565bbad%3A0x513232a55c0daed7!2sNarayani%20Science%20College!5e0!3m2!1sen!2sin'}"
+                    width="100%"
+                    height="450"
+                    style="border:0;"
+                    allowfullscreen
+                    loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade">
+                </iframe>
+                <div class="map-action-bar">
+                    <a href="https://maps.google.com/?q=Narayani+Science+College+Nuagam+Athagadapatana+Ganjam" target="_blank" rel="noopener" class="map-direct-btn">
+                        <i class="fas fa-directions mr-2 text-teal-300"></i> Open in Google Maps
+                    </a>
                 </div>
             </div>
 
@@ -384,10 +401,93 @@ window.initPublicPortal = function() {
     // Start slider timer
     resetAscSliderTimer();
 
-    // Start continuous train-type notice ticker
+    // Start continuous notice ticker
     setTimeout(() => {
         initTrainNotice();
     }, 400);
+
+    // Start animated student strength counter cleanly ONCE
+    setTimeout(() => {
+        initStudentCounterAnimation();
+    }, 300);
+};
+
+// --- Rapid Animated Student Strength Counter Engine (Single Continuous Sequence) ---
+window.studentCounterAnimId = null;
+window.studentCounterRunning = false;
+
+window.initStudentCounterAnimation = function() {
+    if (window.studentCounterRunning) return;
+
+    if (window.studentCounterAnimId) {
+        cancelAnimationFrame(window.studentCounterAnimId);
+        window.studentCounterAnimId = null;
+    }
+
+    const elY1 = document.getElementById('countY1');
+    const elY2 = document.getElementById('countY2');
+    const elTot = document.getElementById('countTotal');
+    const meterY1 = document.getElementById('meterY1');
+    const meterY2 = document.getElementById('meterY2');
+    const meterTot = document.getElementById('meterTotal');
+    if (!elY1 || !elY2 || !elTot) return;
+
+    window.studentCounterRunning = true;
+
+    const targetY1 = 128;
+    const targetY2 = 128;
+    const targetTotal = 256;
+
+    elY1.textContent = '0';
+    elY2.textContent = '0';
+    elTot.textContent = '0';
+    if (meterY1) meterY1.style.width = '0%';
+    if (meterY2) meterY2.style.width = '0%';
+    if (meterTot) meterTot.style.width = '0%';
+
+    let startTime = null;
+    const p1Duration = 380; // ms for +2 1st Year (very fast count 1 to 128)
+    const p2Duration = 380; // ms for +2 2nd Year (very fast count 1 to 128)
+    const totalDuration = p1Duration + p2Duration;
+
+    function step(timestamp) {
+        if (!startTime) startTime = timestamp;
+        const elapsed = timestamp - startTime;
+
+        if (elapsed <= p1Duration) {
+            const prog1 = elapsed / p1Duration;
+            const curY1 = Math.min(Math.floor(prog1 * targetY1), targetY1);
+            elY1.textContent = curY1;
+            if (meterY1) meterY1.style.width = `${Math.min(prog1 * 100, 100)}%`;
+            elTot.textContent = curY1;
+            if (meterTot) meterTot.style.width = `${Math.min((curY1 / targetTotal) * 100, 100)}%`;
+            window.studentCounterAnimId = requestAnimationFrame(step);
+        } else if (elapsed <= totalDuration) {
+            elY1.textContent = targetY1;
+            if (meterY1) meterY1.style.width = '100%';
+
+            const prog2 = (elapsed - p1Duration) / p2Duration;
+            const curY2 = Math.min(Math.floor(prog2 * targetY2), targetY2);
+            elY2.textContent = curY2;
+            if (meterY2) meterY2.style.width = `${Math.min(prog2 * 100, 100)}%`;
+
+            const curTot = Math.min(targetY1 + curY2, targetTotal);
+            elTot.textContent = curTot;
+            if (meterTot) meterTot.style.width = `${Math.min((curTot / targetTotal) * 100, 100)}%`;
+            window.studentCounterAnimId = requestAnimationFrame(step);
+        } else {
+            elY1.textContent = targetY1;
+            elY2.textContent = targetY2;
+            elTot.textContent = targetTotal;
+            if (meterY1) meterY1.style.width = '100%';
+            if (meterY2) meterY2.style.width = '100%';
+            if (meterTot) meterTot.style.width = '100%';
+            window.studentCounterRunning = false;
+            window.studentCounterAnimId = null;
+        }
+    }
+
+    window.studentCounterAnimId = requestAnimationFrame(step);
 };
 
 // --- Mobile Burger Menu ---
@@ -457,58 +557,69 @@ function formatNoticeMonth(dateStr) {
     return 'NOT';
 }
 
-// --- Continuous Train-Type Notice Board Engine ---
-window.trainNoticeInterval = null;
+// --- Simple Bottom-to-Top Auto-Scrolling Notice Board Engine (Zero Duplicates) ---
+window.trainNoticeAnimId = null;
 window.trainNoticePaused = false;
 
 window.initTrainNotice = function() {
-    if (window.trainNoticeInterval) {
-        clearInterval(window.trainNoticeInterval);
-        window.trainNoticeInterval = null;
+    if (window.trainNoticeAnimId) {
+        cancelAnimationFrame(window.trainNoticeAnimId);
+        window.trainNoticeAnimId = null;
     }
-    const viewport = document.getElementById('trainNoticeViewport');
-    if (!viewport) return;
+    const vp = document.getElementById('trainNoticeViewport');
+    const track = document.getElementById('trainNoticeTrack');
+    if (!vp || !track) return;
     
+    // Stop if empty notices placeholder
+    if (track.querySelector('.empty-notice') || track.children.length === 0) {
+        track.style.transform = 'none';
+        return;
+    }
+
     window.trainNoticePaused = false;
-    window.trainNoticeInterval = setInterval(() => {
-        if (window.trainNoticePaused) return;
-        const vp = document.getElementById('trainNoticeViewport');
-        if (!vp) return;
-        
-        if (vp.scrollTop + vp.clientHeight >= vp.scrollHeight - 2) {
-            // Smoothly wrap around to start of train
-            vp.scrollTop = 0;
-        } else {
-            vp.scrollTop += 1;
+    let currentY = 0;
+    track.style.transform = 'translateY(0px)';
+
+    let lastTime = performance.now();
+    const speed = 35; // medium reading speed (~35px/s)
+    let initialDelay = 1.8; // pause for 1.8s initially so user can read first notices
+
+    function scrollStep(now) {
+        if (!document.getElementById('trainNoticeViewport')) return;
+        const dt = Math.min((now - lastTime) / 1000, 0.1);
+        lastTime = now;
+
+        if (initialDelay > 0) {
+            if (!window.trainNoticePaused) {
+                initialDelay -= dt;
+            }
+            window.trainNoticeAnimId = requestAnimationFrame(scrollStep);
+            return;
         }
-    }, 40);
+
+        if (!window.trainNoticePaused) {
+            const vpH = vp.clientHeight || 340;
+            const trackH = track.offsetHeight || 200;
+
+            currentY -= speed * dt;
+            // When all notices have completely scrolled past the top
+            if (currentY <= -trackH) {
+                // Re-enter smoothly from bottom of the viewport
+                currentY = vpH;
+            }
+            track.style.transform = `translateY(${currentY}px)`;
+        }
+        window.trainNoticeAnimId = requestAnimationFrame(scrollStep);
+    }
+    window.trainNoticeAnimId = requestAnimationFrame(scrollStep);
 };
 
 window.pauseTrainNotice = function() {
     window.trainNoticePaused = true;
-    const btn = document.getElementById('trainPauseBtn');
-    if (btn) btn.innerHTML = '<i class="fas fa-play"></i>';
 };
 
 window.resumeTrainNotice = function() {
     window.trainNoticePaused = false;
-    const btn = document.getElementById('trainPauseBtn');
-    if (btn) btn.innerHTML = '<i class="fas fa-pause"></i>';
-};
-
-window.toggleTrainNoticeScroll = function() {
-    if (window.trainNoticePaused) {
-        resumeTrainNotice();
-    } else {
-        pauseTrainNotice();
-    }
-};
-
-window.stepTrainNotice = function(direction) {
-    const viewport = document.getElementById('trainNoticeViewport');
-    if (!viewport) return;
-    pauseTrainNotice();
-    viewport.scrollBy({ top: direction * 150, behavior: 'smooth' });
 };
 
 // --- Departments Carousel ---
@@ -542,9 +653,9 @@ function updateDepartmentCard(dep) {
         }
     }
 
-    // Update pills active status
-    document.querySelectorAll('.dep-pill').forEach((pill, idx) => {
-        pill.classList.toggle('active', idx === window.currentDepartmentIndex);
+    // Update dots active status
+    document.querySelectorAll('.dep-dot').forEach((dot, idx) => {
+        dot.classList.toggle('active', idx === window.currentDepartmentIndex);
     });
 }
 

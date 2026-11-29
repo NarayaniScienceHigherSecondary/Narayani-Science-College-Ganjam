@@ -9,15 +9,30 @@
     <script src="https://cdn.jsdelivr.net/npm/morphdom@2.7.4/dist/morphdom-umd.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans+Odia:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Odia:wght@400;500;600;700;800&family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=1786200705">
-    <link rel="stylesheet" href="public_style.css?v=20261129_02">
+    <link rel="stylesheet" href="styles.css?v=20261129_06">
+    <link rel="stylesheet" href="public_style.css?v=20261129_06">
+    <style>
+        body, button, input, select, textarea, p, h1, h2, h3, h4, h5, h6, span, a, div, li, td, th {
+            font-family: 'Times New Roman', Times, 'Tinos', serif;
+        }
+        .odia-text, .odia-text * {
+            font-family: 'Noto Sans Odia', 'Kalinga', 'Times New Roman', serif !important;
+        }
+        i.fa, i.fas, i.far, i.fab, .fa, .fas, .far, .fab, [class^="fa-"], [class*=" fa-"] {
+            font-family: "Font Awesome 6 Free", "Font Awesome 6 Brands", "FontAwesome" !important;
+        }
+    </style>
     <script>
         tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
+                    fontFamily: {
+                        sans: ["'Times New Roman'", 'Times', 'Tinos', 'serif'],
+                        serif: ["'Times New Roman'", 'Times', 'Tinos', 'serif'],
+                    },
                     colors: {
                         primary: '#1e3a8a', // Deep Blue
                         secondary: '#d4af37', // Gold
@@ -39,7 +54,7 @@
         }
     </script>
 </head>
-<body class="bg-gray-50 text-gray-900 transition-colors duration-300 dark:bg-gray-900 dark:text-gray-100 min-h-screen flex flex-col font-sans">
+<body class="bg-gray-50 text-gray-900 transition-colors duration-300 dark:bg-gray-900 dark:text-gray-100 min-h-screen flex flex-col font-serif">
     
     <!-- Navigation Bar Removed per user request -->
 
