@@ -1267,7 +1267,7 @@ function handleAddStaff(e) {
     const staffId = name.replace(/\s+/g, '_').toUpperCase() + '_' + Math.floor(Math.random() * 1000);
     const password = generateRandomPassword();
 
-    DB.addUser({ id: staffId, password, role: 'staff', name, email, year: '' });
+    DB.addUser({ id: staffId, password, role: 'staff', designation, name, email, year: '' });
     DB.addStaff({ id: staffId, name, mobile, email, type, designation, imageUrl, message });
 
     document.getElementById('addStaffModal').classList.add('hidden');
@@ -1354,6 +1354,7 @@ window.handleEditStaff = (e) => {
         if (userIndex !== -1) {
             usersList[userIndex].name = name;
             usersList[userIndex].email = email;
+            usersList[userIndex].designation = designation;
             DB.set('users', usersList);
         }
         
@@ -2086,31 +2087,6 @@ function renderAdminCollegeInfo() {
                     </div>
                 </div>
 
-                <div class="mt-8 border-t dark:border-gray-700 pt-6">
-                    <div class="flex justify-between items-center mb-4">
-                        <h4 class="font-bold text-gray-800 dark:text-white">Staff Leadership Details</h4>
-                    </div>
-                    <p class="text-xs text-gray-500 mb-4">Attach an image and a "Leadership & Vision" message for any of your registered staff members. This will instantly appear on the Home page.</p>
-                    
-                    <div id="leadershipContainer">
-                        ${DB.getStaff().map((p, index) => `
-                            <div class="leadership-row border dark:border-gray-700 p-4 rounded-lg mb-4 bg-gray-50 dark:bg-gray-900/30" data-staff-id="${p.id}">
-                                <div class="flex justify-between items-center mb-3">
-                                    <h5 class="font-bold text-gray-700 dark:text-gray-300">${p.name} <span class="text-xs text-primary font-medium ml-2">(${p.designation || p.type})</span></h5>
-                                </div>
-                                <div class="grid grid-cols-1 gap-4">
-                                    <div><label class="block text-xs font-medium mb-1">Message</label><textarea class="lp-message w-full px-3 py-2 rounded border dark:bg-gray-700 dark:border-gray-600 dark:text-white" rows="2" placeholder="Optional vision message...">${p.message || ''}</textarea></div>
-                                    <div>
-                                        <label class="block text-xs font-medium mb-1">Photo (Leave empty to keep current)</label>
-                                        ${p.imageUrl ? `<div class="mb-2 relative inline-block"><img src="${p.imageUrl}" class="h-16 w-16 object-cover rounded border border-gray-300 dark:border-gray-600 shadow-sm"><button type="button" onclick="handleDeleteStaffImage('${p.id}', '${p.imageUrl}')" class="absolute -top-2 -right-2 bg-red-500 hover:bg-red-700 text-white rounded-full w-6 h-6 flex items-center justify-center shadow-lg" title="Delete Photo"><i class="fas fa-times text-xs"></i></button></div>` : ''}
-                                        <input type="file" accept="image/*" class="lp-image w-full px-3 py-2 rounded border dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                                        <input type="hidden" class="lp-existing-img" value="${p.imageUrl || ''}">
-                                    </div>
-                                </div>
-                            </div>
-                        `).join('')}
-                    </div>
-                </div>
 
                 <div class="mt-8 flex justify-end">
                     <button type="submit" class="px-6 py-2 bg-primary text-white rounded-lg shadow-md hover:bg-blue-800 transition flex items-center">
@@ -2340,30 +2316,31 @@ async function handleSaveCollegeInfo(e) {
         if (url) info.timetableImageUrl = url;
     }
     
-    // Parse Staff Leadership Details
+    // Parse Staff Leadership Details (if section exists)
     const leadershipRows = Array.from(document.querySelectorAll('.leadership-row'));
-    let staffList = DB.getStaff();
-    
-    for (let i = 0; i < leadershipRows.length; i++) {
-        const row = leadershipRows[i];
-        const staffId = row.getAttribute('data-staff-id');
-        const staffMember = staffList.find(s => s.id === staffId);
-        if(!staffMember) continue;
+    if (leadershipRows.length > 0) {
+        let staffList = DB.getStaff();
+        for (let i = 0; i < leadershipRows.length; i++) {
+            const row = leadershipRows[i];
+            const staffId = row.getAttribute('data-staff-id');
+            const staffMember = staffList.find(s => s.id === staffId);
+            if(!staffMember) continue;
 
-        const existingImg = row.querySelector('.lp-existing-img').value;
-        const message = row.querySelector('.lp-message').value.trim();
-        let finalImageUrl = existingImg;
-        
-        const fileInput = row.querySelector('.lp-image');
-        if (fileInput.files.length > 0) {
-            const url = await uploadFile(fileInput.files[0], existingImg);
-            if (url) finalImageUrl = url;
+            const existingImg = row.querySelector('.lp-existing-img')?.value || '';
+            const message = row.querySelector('.lp-message')?.value?.trim() || '';
+            let finalImageUrl = existingImg;
+            
+            const fileInput = row.querySelector('.lp-image');
+            if (fileInput && fileInput.files.length > 0) {
+                const url = await uploadFile(fileInput.files[0], existingImg);
+                if (url) finalImageUrl = url;
+            }
+            
+            staffMember.message = message;
+            staffMember.imageUrl = finalImageUrl;
         }
-        
-        staffMember.message = message;
-        staffMember.imageUrl = finalImageUrl;
+        DB.set('staff', staffList);
     }
-    DB.set('staff', staffList);
 
     DB.updateCollegeInfo(info);
     updateCollegeHeader();

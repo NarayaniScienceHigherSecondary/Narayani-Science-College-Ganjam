@@ -1,71 +1,113 @@
 // librarian.js - Library Management System
 
+window.toggleLibrarianSidebar = () => {
+    const sidebar = document.getElementById('librarian-sidebar');
+    const overlay = document.getElementById('librarian-sidebar-overlay');
+    if (sidebar && overlay) {
+        sidebar.classList.toggle('-translate-x-full');
+        overlay.classList.toggle('hidden');
+    }
+};
+
 window.renderLibrarianDashboard = () => {
-    // Top-level layout with sidebar (similar to staff dashboard, but for librarian)
-    
+    const user = currentUser || { name: 'Librarian', designation: 'Librarian' };
+    const staffRecord = (typeof DB !== 'undefined' && typeof DB.getStaff === 'function') 
+        ? DB.getStaff().find(s => String(s.id).toLowerCase() === String(user.id).toLowerCase()) 
+        : null;
+    const fullProfile = staffRecord ? { ...user, ...staffRecord } : user;
+
+    const unreadCount = (typeof DB !== 'undefined' && typeof DB.getMessages === 'function') 
+        ? DB.getMessages().filter(m => m.recipientId === user.id && !m.isRead).length 
+        : 0;
+    const inboxBadge = unreadCount > 0 
+        ? `<span class="ml-auto bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">${unreadCount}</span>` 
+        : '';
+
     return `
-    <div class="min-h-screen bg-gray-100 dark:bg-gray-900 flex">
+    <div class="flex h-[100dvh] bg-gray-50 dark:bg-gray-950 font-sans overflow-hidden">
+        <!-- Sidebar Overlay for Mobile -->
+        <div id="librarian-sidebar-overlay" onclick="toggleLibrarianSidebar()" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 hidden md:hidden"></div>
         
         <!-- Sidebar -->
-        <aside class="w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 hidden md:block relative z-20">
-            <div class="p-6">
-                <div class="flex items-center gap-3">
-                    <i class="fas fa-book-reader text-2xl text-primary"></i>
-                    <h2 class="text-xl font-bold text-gray-800 dark:text-white">Library</h2>
+        <aside id="librarian-sidebar" class="fixed inset-y-0 left-0 transform -translate-x-full md:relative md:translate-x-0 w-64 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 z-50 transition-transform duration-300 ease-in-out flex flex-col shadow-2xl md:shadow-none h-full shrink-0">
+            <div class="p-6 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between shrink-0">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-blue-600 flex items-center justify-center text-white font-bold text-lg shadow-lg">
+                        <i class="fas fa-book-reader"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-gray-800 dark:text-white text-sm truncate w-32">${user.name || 'Librarian'}</h2>
+                        <p class="text-xs text-gray-500">${user.designation || 'Librarian'}</p>
+                    </div>
                 </div>
+                <button onclick="toggleLibrarianSidebar()" class="md:hidden text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
             </div>
             
-            <nav class="px-4 py-4 space-y-2">
-                <button onclick="window.currentLibrarianView='dashboard'; navigate('librarian')" class="w-full text-left px-4 py-2.5 rounded-lg transition-colors ${!window.currentLibrarianView || window.currentLibrarianView === 'dashboard' ? 'bg-blue-50 text-primary dark:bg-gray-700 font-bold' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}">
-                    <i class="fas fa-home w-6"></i> Dashboard
+            <nav class="flex-1 overflow-y-auto px-4 py-4 space-y-2 custom-scrollbar">
+                <button onclick="window.currentLibrarianView='dashboard'; navigate('librarian'); if(window.innerWidth < 768) toggleLibrarianSidebar();" class="w-full text-left px-4 py-2.5 rounded-lg transition-colors flex items-center ${!window.currentLibrarianView || window.currentLibrarianView === 'dashboard' ? 'bg-blue-50 text-primary dark:bg-gray-800 font-bold' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'}">
+                    <i class="fas fa-tachometer-alt w-6"></i> <span>Dashboard</span>
                 </button>
-                <button onclick="window.currentLibrarianView='profile'; navigate('librarian')" class="w-full text-left px-4 py-2.5 rounded-lg transition-colors ${window.currentLibrarianView === 'profile' ? 'bg-blue-50 text-primary dark:bg-gray-700 font-bold' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}">
-                    <i class="fas fa-user w-6"></i> My Profile
+                <button onclick="window.currentLibrarianView='profile'; navigate('librarian'); if(window.innerWidth < 768) toggleLibrarianSidebar();" class="w-full text-left px-4 py-2.5 rounded-lg transition-colors flex items-center ${window.currentLibrarianView === 'profile' ? 'bg-blue-50 text-primary dark:bg-gray-800 font-bold' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'}">
+                    <i class="fas fa-user w-6"></i> <span>My Profile</span>
                 </button>
-
-                <button onclick="window.currentLibrarianView='inbox'; navigate('librarian')" class="w-full text-left px-4 py-2.5 rounded-lg transition-colors ${window.currentLibrarianView === 'inbox' ? 'bg-blue-50 text-primary dark:bg-gray-700 font-bold' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}">
-                    <i class="fas fa-envelope w-6"></i> Inbox
+                <button onclick="window.currentLibrarianView='inbox'; navigate('librarian'); if(window.innerWidth < 768) toggleLibrarianSidebar();" class="w-full text-left px-4 py-2.5 rounded-lg transition-colors flex items-center ${window.currentLibrarianView === 'inbox' ? 'bg-blue-50 text-primary dark:bg-gray-800 font-bold' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'}">
+                    <i class="fas fa-envelope w-6"></i> <span class="flex-1">Inbox</span> ${inboxBadge}
                 </button>
-                <button onclick="window.currentLibrarianView='track'; navigate('librarian')" class="w-full text-left px-4 py-2.5 rounded-lg transition-colors ${window.currentLibrarianView === 'track' ? 'bg-blue-50 text-primary dark:bg-gray-700 font-bold' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}">
-                    <i class="fas fa-list-alt w-6"></i> Tracker
+                <button onclick="window.currentLibrarianView='track'; navigate('librarian'); if(window.innerWidth < 768) toggleLibrarianSidebar();" class="w-full text-left px-4 py-2.5 rounded-lg transition-colors flex items-center ${window.currentLibrarianView === 'track' ? 'bg-blue-50 text-primary dark:bg-gray-800 font-bold' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'}">
+                    <i class="fas fa-list-alt w-6"></i> <span>Tracker</span>
                 </button>
-                <button onclick="window.currentLibrarianView='clearance'; navigate('librarian')" class="w-full text-left px-4 py-2.5 rounded-lg transition-colors ${window.currentLibrarianView === 'clearance' ? 'bg-blue-50 text-primary dark:bg-gray-700 font-bold' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}">
-                    <i class="fas fa-clipboard-check w-6"></i> Clearance (+2 1st)
+                <button onclick="window.currentLibrarianView='clearance'; navigate('librarian'); if(window.innerWidth < 768) toggleLibrarianSidebar();" class="w-full text-left px-4 py-2.5 rounded-lg transition-colors flex items-center ${window.currentLibrarianView === 'clearance' ? 'bg-blue-50 text-primary dark:bg-gray-800 font-bold' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'}">
+                    <i class="fas fa-clipboard-check w-6"></i> <span>Clearance (+2 1st)</span>
                 </button>
                 
-                <div class="pt-8 mt-8 border-t border-gray-200 dark:border-gray-700">
-                    <button onclick="logout()" class="w-full text-left px-4 py-2.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
-                        <i class="fas fa-sign-out-alt w-6"></i> Logout
+                <div class="pt-8 mt-8 border-t border-gray-200 dark:border-gray-800">
+                    <button onclick="logout()" class="w-full text-left px-4 py-2.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors flex items-center">
+                        <i class="fas fa-sign-out-alt w-6"></i> <span>Logout</span>
                     </button>
                 </div>
             </nav>
         </aside>
 
-        <!-- Main Content -->
-        <main class="flex-1 p-4 md:p-8 overflow-y-auto w-full">
+        <!-- Main Content Area -->
+        <div class="flex-1 flex flex-col h-full overflow-hidden w-full relative z-0">
             <!-- Header -->
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-                <div>
-                    <h1 class="text-2xl font-bold text-gray-800 dark:text-white">Librarian Dashboard</h1>
-                    <p class="text-gray-600 dark:text-gray-400">Manage digital library cards and book issuance</p>
-                </div>
-                <div class="flex items-center gap-4">
-                    <div class="flex items-center gap-3 bg-white dark:bg-gray-800 px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
-                        <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-primary font-bold">
-                            ${(currentUser.name || 'Librarian').charAt(0)}
-                        </div>
-                        <div>
-                            <p class="font-medium text-gray-800 dark:text-white">${currentUser.name || 'Librarian'}</p>
-                            <p class="text-xs text-gray-500">${currentUser.designation || 'Staff'}</p>
+            <header class="bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 sticky top-0 z-30 shrink-0">
+                <div class="flex items-center justify-between px-4 py-3">
+                    <div class="flex items-center">
+                        <button onclick="toggleLibrarianSidebar()" class="mr-4 md:hidden text-gray-600 dark:text-gray-300 hover:text-primary focus:outline-none">
+                            <i class="fas fa-bars text-xl"></i>
+                        </button>
+                        <h1 class="text-xl font-bold text-gray-800 dark:text-white flex items-center gap-2">
+                            <i class="fas fa-book-reader text-primary"></i> Librarian Portal
+                        </h1>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <button onclick="toggleTheme()" class="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:text-primary transition-colors">
+                            <i class="fas fa-moon"></i>
+                        </button>
+                        <div class="hidden sm:flex items-center gap-2 bg-gray-100 dark:bg-gray-800 px-3 py-1.5 rounded-full text-xs text-gray-600 dark:text-gray-300">
+                            <span class="w-2 h-2 rounded-full bg-green-500"></span>
+                            <span>${user.name || 'Librarian'}</span>
                         </div>
                     </div>
                 </div>
-            </div>
+            </header>
 
-            <!-- Content Area -->
-            ${(!window.currentLibrarianView || window.currentLibrarianView === 'dashboard' || window.currentLibrarianView === 'issue') ? renderLibrarianIssueView() : (window.currentLibrarianView === 'inbox' ? window.renderStaffInbox() : (window.currentLibrarianView === 'track' ? renderLibrarianTrackerView() : (window.currentLibrarianView === 'profile' ? window.renderStaffProfile(currentUser) : renderLibrarianClearanceView())))}
-            
-        </main>
+            <!-- Scrollable Content -->
+            <main class="flex-1 p-4 md:p-8 overflow-y-auto w-full custom-scrollbar">
+                ${(!window.currentLibrarianView || window.currentLibrarianView === 'dashboard' || window.currentLibrarianView === 'issue') 
+                    ? renderLibrarianIssueView() 
+                    : (window.currentLibrarianView === 'inbox' 
+                        ? (window.renderStaffInbox ? window.renderStaffInbox() : '<div class="p-8 text-center text-gray-500">Inbox</div>') 
+                        : (window.currentLibrarianView === 'track' 
+                            ? renderLibrarianTrackerView() 
+                            : (window.currentLibrarianView === 'profile' 
+                                ? (window.renderStaffProfile ? window.renderStaffProfile(fullProfile) : '<div class="p-8 text-center text-gray-500">Profile</div>') 
+                                : renderLibrarianClearanceView())))}
+            </main>
+        </div>
     </div>
     ${window.renderStaffModals ? window.renderStaffModals(false, false) : ''}
     `;
@@ -418,7 +460,14 @@ function renderLibrarianTrackerView() {
     <div class="glass-card p-6 mt-8">
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
             <h3 class="text-xl font-bold flex items-center gap-2 text-gray-800 dark:text-white"><i class="fas fa-id-card text-primary"></i> Library Cards Management</h3>
-            <button onclick="window.deleteAllLibraryCards()" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded transition-colors shadow text-sm"><i class="fas fa-trash-alt mr-2"></i> Delete All Cards</button>
+            <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+                <button onclick="window.generateAllLibraryCards()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition-colors shadow text-sm flex items-center gap-2">
+                    <i class="fas fa-id-card"></i> Generate All Cards
+                </button>
+                <button onclick="window.deleteAllLibraryCards()" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg transition-colors shadow text-sm flex items-center gap-2">
+                    <i class="fas fa-trash-alt"></i> Delete All Cards
+                </button>
+            </div>
         </div>
         
         <!-- Stats -->
@@ -531,6 +580,7 @@ window.revokeLibraryCard = (cardId) => {
         if(DB && typeof DB.deleteLibraryCard === 'function') {
             DB.deleteLibraryCard(cardId);
             showToast('Library Card Deleted Successfully');
+            window.currentLibrarianView = window.currentLibrarianView || 'track';
             navigate('librarian');
         }
     }
@@ -541,6 +591,7 @@ window.suspendLibraryCard = (cardId) => {
         if(DB && typeof DB.suspendLibraryCard === 'function') {
             DB.suspendLibraryCard(cardId);
             showToast('Library Card Suspended');
+            window.currentLibrarianView = window.currentLibrarianView || 'track';
             navigate('librarian');
         }
     }
@@ -551,6 +602,7 @@ window.renewLibraryCard = (cardId) => {
         if(DB && typeof DB.renewLibraryCard === 'function') {
             DB.renewLibraryCard(cardId);
             showToast('Library Card Renewed');
+            window.currentLibrarianView = window.currentLibrarianView || 'track';
             navigate('librarian');
         }
     }
@@ -706,6 +758,22 @@ window.createNewLibraryCard = (rollNo, year) => {
         if(DB && typeof DB.createNewLibraryCard === 'function') {
             DB.createNewLibraryCard(rollNo, year);
             showToast('Library Card Generated Successfully');
+            window.currentLibrarianView = 'track';
+            navigate('librarian');
+        }
+    }
+};
+
+window.generateAllLibraryCards = () => {
+    if(confirm("Generate digital library cards for all registered students who do not have an active card yet?\n\n• Existing active and suspended cards will NOT be overwritten.\n• Generated cards will be saved in the database permanently until a student profile is deleted, promoted, or suspended.")) {
+        if(DB && typeof DB.generateAllLibraryCards === 'function') {
+            const count = DB.generateAllLibraryCards();
+            if (count > 0) {
+                showToast(`Generated ${count} digital library card(s) and saved to database!`);
+            } else {
+                showToast('All registered students already have active or suspended library cards.', 'info');
+            }
+            window.currentLibrarianView = 'track';
             navigate('librarian');
         }
     }
@@ -723,6 +791,7 @@ window.deleteAllLibraryCards = () => {
                 DB.set('students', students);
                 
                 showToast('All Library Cards Deleted Successfully!');
+                window.currentLibrarianView = 'track';
                 navigate('librarian');
             }
         }

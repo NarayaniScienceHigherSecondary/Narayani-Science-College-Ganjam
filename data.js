@@ -4,11 +4,17 @@ const NS_CACHE_COLLEGE_INFO = 'ns_cached_college_info';
 const NS_CACHE_NOTICES = 'ns_cached_notices';
 const NS_CACHE_GALLERY = 'ns_cached_gallery';
 const NS_CACHE_HOLIDAYS = 'ns_cached_holidays';
+const NS_CACHE_LIBRARY_CARDS = 'ns_cached_library_cards';
+const NS_CACHE_LIBRARY_BOOKS = 'ns_cached_library_books';
+const NS_CACHE_STUDENTS = 'ns_cached_students';
 
 let cachedCollegeInfo = null;
 let cachedNotices = [];
 let cachedGallery = [];
 let cachedHolidays = [];
+let cachedLibraryCards = [];
+let cachedLibraryBooks = [];
+let cachedStudents = [];
 
 try {
     const rawInfo = localStorage.getItem(NS_CACHE_COLLEGE_INFO);
@@ -19,6 +25,12 @@ try {
     if (rawGallery) cachedGallery = JSON.parse(rawGallery);
     const rawHolidays = localStorage.getItem(NS_CACHE_HOLIDAYS);
     if (rawHolidays) cachedHolidays = JSON.parse(rawHolidays);
+    const rawCards = localStorage.getItem(NS_CACHE_LIBRARY_CARDS);
+    if (rawCards) cachedLibraryCards = JSON.parse(rawCards);
+    const rawBooks = localStorage.getItem(NS_CACHE_LIBRARY_BOOKS);
+    if (rawBooks) cachedLibraryBooks = JSON.parse(rawBooks);
+    const rawStudents = localStorage.getItem(NS_CACHE_STUDENTS);
+    if (rawStudents) cachedStudents = JSON.parse(rawStudents);
 } catch (e) {
     console.warn('Error reading from cache', e);
 }
@@ -26,7 +38,7 @@ try {
 window._state = {
     collegeInfo: cachedCollegeInfo,
     users: [],
-    students: [],
+    students: cachedStudents,
     staff: [],
     notices: cachedNotices,
     holidays: cachedHolidays,
@@ -37,8 +49,8 @@ window._state = {
     dcrRecords: [],
     cashBookSettings: { openingBalance: 0 },
     cashBookTransactions: [],
-    libraryCards: [],
-    libraryBooks: [],
+    libraryCards: cachedLibraryCards,
+    libraryBooks: cachedLibraryBooks,
     libraryFines: [],
     gallery: cachedGallery,
     moneyReceipts: [],
@@ -265,6 +277,9 @@ socket.on('full_state_response', (state) => {
         if (state.notices) localStorage.setItem(NS_CACHE_NOTICES, JSON.stringify(state.notices));
         if (state.gallery) localStorage.setItem(NS_CACHE_GALLERY, JSON.stringify(state.gallery));
         if (state.holidays) localStorage.setItem(NS_CACHE_HOLIDAYS, JSON.stringify(state.holidays));
+        if (state.libraryCards && state.libraryCards.length > 0) localStorage.setItem(NS_CACHE_LIBRARY_CARDS, JSON.stringify(state.libraryCards));
+        if (state.libraryBooks && state.libraryBooks.length > 0) localStorage.setItem(NS_CACHE_LIBRARY_BOOKS, JSON.stringify(state.libraryBooks));
+        if (state.students && state.students.length > 0) localStorage.setItem(NS_CACHE_STUDENTS, JSON.stringify(state.students));
     } catch (e) {}
     
     // Trigger the initial app load if not already loaded
@@ -286,6 +301,9 @@ socket.on('state_updated', (payload) => {
             if (payload.key === 'notices') localStorage.setItem(NS_CACHE_NOTICES, JSON.stringify(payload.data));
             if (payload.key === 'gallery') localStorage.setItem(NS_CACHE_GALLERY, JSON.stringify(payload.data));
             if (payload.key === 'holidays') localStorage.setItem(NS_CACHE_HOLIDAYS, JSON.stringify(payload.data));
+            if (payload.key === 'libraryCards') localStorage.setItem(NS_CACHE_LIBRARY_CARDS, JSON.stringify(payload.data));
+            if (payload.key === 'libraryBooks') localStorage.setItem(NS_CACHE_LIBRARY_BOOKS, JSON.stringify(payload.data));
+            if (payload.key === 'students') localStorage.setItem(NS_CACHE_STUDENTS, JSON.stringify(payload.data));
         } catch (e) {}
         
         // Security Sync: If the user database changes, verify user exists
@@ -320,6 +338,11 @@ const DB = {
     get: (key) => window._state[key],
     set: (key, data) => {
         window._state[key] = data; // Update local cache instantly
+        try {
+            if (key === 'libraryCards') localStorage.setItem(NS_CACHE_LIBRARY_CARDS, JSON.stringify(data));
+            if (key === 'libraryBooks') localStorage.setItem(NS_CACHE_LIBRARY_BOOKS, JSON.stringify(data));
+            if (key === 'students') localStorage.setItem(NS_CACHE_STUDENTS, JSON.stringify(data));
+        } catch (e) {}
         
         const payload = { key, data };
         
@@ -878,7 +901,70 @@ const DB = {
         student.libraryCardRevoked = false;
         DB.set('students', students);
     },
-generateLibraryCard: (cardId) => {
+    
+    generateAllLibraryCards: () => {
+        let allStudentsRaw = DB.getStudents() || [];
+        const seenStudent = new Set();
+        const students = allStudentsRaw.filter(s => {
+            const key = String(s.rollNo) + '-' + (s.year || '');
+            if (seenStudent.has(key)) return false;
+            seenStudent.add(key);
+            return true;
+        });
+
+        let cards = DB.getLibraryCards() || [];
+        let generatedCount = 0;
+        let studentsModified = false;
+
+        students.forEach(student => {
+            // Find existing card for this student in this year
+            const existingCard = cards.find(c => String(c.rollNo) === String(student.rollNo) && String(c.year) === String(student.year));
+            
+            // If student already has an Active or Suspended card, preserve it
+            if (existingCard && (existingCard.status === 'Active' || existingCard.status === 'Suspended')) {
+                return;
+            }
+
+            // If existing card was Deleted, remove it so we can issue a fresh active card
+            if (existingCard && existingCard.status === 'Deleted') {
+                cards = cards.filter(c => c !== existingCard);
+            }
+
+            // Generate unique card number
+            let cardNo;
+            do {
+                const uniqueNum = Math.floor(100000 + Math.random() * 900000);
+                cardNo = `NSHSS-${uniqueNum}`;
+            } while (cards.some(c => c.cardNumber === cardNo));
+
+            cards.push({
+                id: 'C' + Date.now() + Math.floor(Math.random() * 999999),
+                studentId: student.id || student._id,
+                studentName: student.name,
+                rollNo: student.rollNo,
+                year: student.year,
+                cardNumber: cardNo,
+                issueDate: new Date().toISOString().split('T')[0],
+                status: 'Active'
+            });
+
+            if (student.libraryCardRevoked) {
+                student.libraryCardRevoked = false;
+                studentsModified = true;
+            }
+            generatedCount++;
+        });
+
+        if (generatedCount > 0) {
+            DB.set('libraryCards', cards);
+            if (studentsModified) {
+                DB.set('students', allStudentsRaw);
+            }
+        }
+        return generatedCount;
+    },
+    
+    generateLibraryCard: (cardId) => {
         let cards = DB.getLibraryCards();
         const card = cards.find(c => c.id === cardId || c.cardNumber === cardId);
         if(!card) return;

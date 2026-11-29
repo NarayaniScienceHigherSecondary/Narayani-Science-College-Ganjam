@@ -3,6 +3,7 @@ eventlet.monkey_patch()
 
 import os
 import io
+import re
 import time
 import gridfs
 import smtplib
@@ -180,16 +181,35 @@ def api_login():
             if valid_user.get('isSuspended'):
                 return jsonify({'success': False, 'error': 'Account suspended by Principal'}), 403
                 
+            # If user is staff, check db['staff'] to populate designation and type if missing
+            if db is not None and valid_user.get('role') == 'staff':
+                u_id = str(valid_user.get('id', '')).strip()
+                staff_doc = db['staff'].find_one({'id': u_id})
+                if not staff_doc and u_id:
+                    staff_doc = next((s for s in db['staff'].find({}) if str(s.get('id', '')).strip().lower() == u_id.lower()), None)
+                if staff_doc:
+                    valid_user['designation'] = staff_doc.get('designation', '')
+                    valid_user['type'] = staff_doc.get('type', '')
+                    if not valid_user.get('name') and staff_doc.get('name'):
+                        valid_user['name'] = staff_doc.get('name')
+
+            desig = str(valid_user.get('designation', '')).strip().lower()
+            token_role = 'librarian' if (desig == 'librarian' or str(valid_user.get('role', '')).lower() == 'librarian') else valid_user.get('role')
+
             # Create JWT token
             token = jwt.encode({
                 'id': valid_user.get('id'),
-                'role': valid_user.get('role'),
+                'role': token_role,
+                'designation': valid_user.get('designation', ''),
                 'exp': datetime.datetime.utcnow() + datetime.timedelta(hours=24)
             }, app.config['SECRET_KEY'], algorithm='HS256')
             
             # Remove password before returning
             valid_user.pop('password', None)
             valid_user.pop('_id', None)
+            if token_role == 'librarian':
+                valid_user['role'] = 'librarian'
+                valid_user['designation'] = 'Librarian'
             
             return jsonify({'success': True, 'token': token, 'user': valid_user})
         else:
@@ -299,13 +319,20 @@ def handle_update_state(payload):
             if role == 'admin':
                 allowed = True
             elif role == 'staff':
-                staff_user = db['staff'].find_one({'id': user_id})
-                if staff_user and staff_user.get('designation') == 'Principal':
+                u_id = str(user_id or '').strip()
+                staff_user = db['staff'].find_one({'id': u_id}) if (db is not None and u_id) else None
+                if not staff_user and db is not None and u_id:
+                    staff_user = next((s for s in db['staff'].find({}) if str(s.get('id', '')).strip().lower() == u_id.lower()), None)
+                desig = str(staff_user.get('designation', '')).strip().lower() if staff_user else ''
+                if desig == 'principal':
                     allowed = True
+                elif desig == 'librarian':
+                    if key in ['libraryCards', 'libraryBooks', 'libraryFines', 'students', 'messages', 'notices']:
+                        allowed = True
                 elif key in ['staff', 'attendance', 'exams', 'classTests', 'dcrRecords', 'cashBookTransactions', 'notices', 'holidays', 'messages']:
                     allowed = True
             elif role == 'librarian':
-                if key in ['libraryCards', 'libraryBooks', 'libraryFines', 'students']:
+                if key in ['libraryCards', 'libraryBooks', 'libraryFines', 'students', 'messages', 'notices']:
                     allowed = True
             elif role == 'student':
                 if key in ['students', 'users']:

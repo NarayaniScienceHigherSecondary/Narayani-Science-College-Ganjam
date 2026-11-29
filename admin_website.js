@@ -457,11 +457,16 @@ window.renderAdminWebsite = function() {
                                                     ${st.qualification ? `<p class="text-[11px] text-gray-500 truncate">${st.qualification}</p>` : ''}
                                                 </div>
                                             </div>
-                                            ${st.about ? `
+                                            ${(st.thought || st.message) ? `
+                                                <p class="text-[11px] text-teal-700 dark:text-teal-300 italic mb-2 bg-teal-50 dark:bg-teal-900/30 p-1.5 rounded flex items-start gap-1">
+                                                    <i class="fas fa-comment-dots mt-0.5 shrink-0 text-teal-600"></i>
+                                                    <span class="line-clamp-2">"${st.thought || st.message}"</span>
+                                                </p>
+                                            ` : (st.about ? `
                                                 <p class="text-[11px] text-gray-600 dark:text-gray-400 line-clamp-2 italic mb-2 bg-white dark:bg-gray-800 p-1.5 rounded">
                                                     "${st.about}"
                                                 </p>
-                                            ` : ''}
+                                            ` : '')}
                                             <div class="flex justify-end gap-2 pt-2 border-t border-gray-200/60 dark:border-gray-700">
                                                 <button onclick="openEditDepartmentStaffModal('${dep.id}', '${st.id}')" class="text-xs text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-1">
                                                     <i class="fas fa-edit"></i> Edit
@@ -1276,8 +1281,15 @@ window.openAddDepartmentStaffModal = function(depId) {
                 <input type="file" id="staff_photo_file" accept="image/*" class="w-full text-sm">
             </div>
             <div>
+                <label class="block text-sm font-bold mb-1">
+                    <i class="fas fa-comment-dots text-teal-600 mr-1"></i> Staff Thought / Message
+                    <span class="text-xs font-normal text-gray-500">(Opened when visitors click staff photo)</span>
+                </label>
+                <textarea id="staff_thought" rows="3" placeholder="Enter inspiring thought, advice for students, or academic message..." class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:text-white text-sm"></textarea>
+            </div>
+            <div>
                 <label class="block text-sm font-bold mb-1">About Staff (Bio / Specialization / Experience)</label>
-                <textarea id="staff_about" rows="3" placeholder="Areas of specialization, research publications, awards, teaching experience..." class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:text-white text-sm"></textarea>
+                <textarea id="staff_about" rows="2" placeholder="Areas of specialization, research publications, awards, teaching experience..." class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:text-white text-sm"></textarea>
             </div>
             <button type="submit" class="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-lg shadow">
                 Save Department Staff
@@ -1291,6 +1303,7 @@ window.handleAddDepartmentStaffSubmit = async function(e, depId) {
     const name = document.getElementById('staff_name').value.trim();
     const designation = document.getElementById('staff_desig').value.trim();
     const qualification = document.getElementById('staff_qual').value.trim();
+    const thought = (document.getElementById('staff_thought')?.value || '').trim();
     const about = document.getElementById('staff_about').value.trim();
     const photoFile = document.getElementById('staff_photo_file').files[0];
 
@@ -1311,7 +1324,9 @@ window.handleAddDepartmentStaffSubmit = async function(e, depId) {
         designation,
         qualification,
         imageUrl,
-        about
+        about,
+        thought: thought,
+        message: thought
     });
 
     DB.updateCollegeInfo(info);
@@ -1354,8 +1369,15 @@ window.openEditDepartmentStaffModal = function(depId, staffId) {
                 <input type="file" id="edit_staff_photo_file" accept="image/*" class="w-full text-sm">
             </div>
             <div>
+                <label class="block text-sm font-bold mb-1">
+                    <i class="fas fa-comment-dots text-teal-600 mr-1"></i> Staff Thought / Message
+                    <span class="text-xs font-normal text-gray-500">(Opened when visitors click staff photo)</span>
+                </label>
+                <textarea id="edit_staff_thought" rows="3" class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:text-white text-sm" placeholder="Enter inspiring thought, advice for students, or academic message...">${staff.thought || staff.message || ''}</textarea>
+            </div>
+            <div>
                 <label class="block text-sm font-bold mb-1">About Staff</label>
-                <textarea id="edit_staff_about" rows="3" class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:text-white text-sm">${staff.about || ''}</textarea>
+                <textarea id="edit_staff_about" rows="2" class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:text-white text-sm">${staff.about || ''}</textarea>
             </div>
             <button type="submit" class="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-lg shadow">
                 Update Staff Member
@@ -1375,6 +1397,9 @@ window.handleEditDepartmentStaffSubmit = async function(e, depId, staffId) {
     staff.name = document.getElementById('edit_staff_name').value.trim();
     staff.designation = document.getElementById('edit_staff_desig').value.trim();
     staff.qualification = document.getElementById('edit_staff_qual').value.trim();
+    const editThought = (document.getElementById('edit_staff_thought')?.value || '').trim();
+    staff.thought = editThought;
+    staff.message = editThought;
     staff.about = document.getElementById('edit_staff_about').value.trim();
 
     const photoFile = document.getElementById('edit_staff_photo_file').files[0];

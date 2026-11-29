@@ -315,13 +315,16 @@ async function login(e) {
 
             setTimeout(() => {
                 // Check if staff is Librarian
-                if (currentUser.role === 'staff') {
-                    const staffRecord = DB && typeof DB.getStaff === 'function' ? DB.getStaff().find(s => s.id === currentUser.id) : null;
-                    if (staffRecord && staffRecord.designation && staffRecord.designation.toLowerCase() === 'librarian') {
-                        currentUser.designation = 'Librarian';
-                        navigate('librarian');
-                        return;
-                    }
+                const staffRecord = (DB && typeof DB.getStaff === 'function') ? DB.getStaff().find(s => String(s.id).toLowerCase() === String(currentUser.id).toLowerCase()) : null;
+                const isLib = (currentUser.role === 'librarian') || 
+                              (currentUser.designation && currentUser.designation.toLowerCase() === 'librarian') ||
+                              (staffRecord && staffRecord.designation && staffRecord.designation.toLowerCase() === 'librarian');
+                if (isLib) {
+                    currentUser.designation = 'Librarian';
+                    currentUser.role = 'librarian';
+                    sessionStorage.setItem('cms_currentUser', JSON.stringify(currentUser));
+                    navigate('librarian');
+                    return;
                 }
                 
                 navigate(currentUser.role);
@@ -829,13 +832,18 @@ window.initApp = () => {
     window.appInitialized = true;
     updateCollegeHeader();
     if (currentUser) {
-        if (currentUser.role === 'staff') {
-            const staffRecord = typeof DB !== 'undefined' && typeof DB.getStaff === 'function' ? DB.getStaff().find(s => s.id === currentUser.id) : null;
-            if (staffRecord && staffRecord.designation && staffRecord.designation.toLowerCase() === 'librarian') {
-                currentUser.designation = 'Librarian';
-                navigate('librarian');
-                return;
-            }
+        const staffRecord = (typeof DB !== 'undefined' && typeof DB.getStaff === 'function') 
+            ? DB.getStaff().find(s => String(s.id).toLowerCase() === String(currentUser.id).toLowerCase()) 
+            : null;
+        const isLib = (currentUser.role === 'librarian') || 
+                      (currentUser.designation && currentUser.designation.toLowerCase() === 'librarian') ||
+                      (staffRecord && staffRecord.designation && staffRecord.designation.toLowerCase() === 'librarian');
+        if (isLib) {
+            currentUser.designation = 'Librarian';
+            currentUser.role = 'librarian';
+            sessionStorage.setItem('cms_currentUser', JSON.stringify(currentUser));
+            navigate('librarian');
+            return;
         }
         navigate(currentUser.role);
     } else {

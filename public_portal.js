@@ -6,6 +6,49 @@ window.currentSlideIndex = 0;
 window.sliderIntervalTimer = null;
 window.currentDepartmentIndex = 0;
 
+// Notice Timestamp Extractor
+window.getNoticeTimestamp = function(n) {
+    if (!n) return 0;
+    if (n.createdAt) {
+        const t = new Date(n.createdAt).getTime();
+        if (!isNaN(t)) return t;
+    }
+    if (typeof n.id === 'number' && n.id > 1600000000000) return n.id;
+    if (typeof n.id === 'string') {
+        const digits = n.id.replace(/\D/g, '');
+        const parsed = parseInt(digits, 10);
+        if (!isNaN(parsed) && parsed > 1600000000000) return parsed;
+    }
+    if (n.date) {
+        const t = new Date(n.date).getTime();
+        if (!isNaN(t)) return t;
+    }
+    return 0;
+};
+
+// Check if notice was published within the past 72 hours
+window.isNoticeWithin72Hours = function(n) {
+    if (!n) return false;
+    if (n.isNewTag === false) return false;
+    const pubTime = window.getNoticeTimestamp(n);
+    if (!pubTime) return false;
+    const diffHours = (Date.now() - pubTime) / (1000 * 60 * 60);
+    return diffHours >= -1 && diffHours <= 72;
+};
+
+// Touch pause/resume for LATEST UPDATES ticker
+window.pauseLubTicker = function(el) {
+    if (!el) return;
+    const c = el.querySelector ? el.querySelector('.lub-ticker-content') : el;
+    if (c) c.style.animationPlayState = 'paused';
+};
+
+window.resumeLubTicker = function(el) {
+    if (!el) return;
+    const c = el.querySelector ? el.querySelector('.lub-ticker-content') : el;
+    if (c) c.style.animationPlayState = 'running';
+};
+
 // Render the complete Public Portal Home Page
 window.renderPublicPortal = function(info, notices, holidays, gallery) {
     info = info || DB.getCollegeInfo();
@@ -24,8 +67,10 @@ window.renderPublicPortal = function(info, notices, holidays, gallery) {
     const departments = (info.departments && info.departments.length > 0) ? info.departments : [];
     const importantLinks = (info.importantLinks && info.importantLinks.length > 0) ? info.importantLinks : [];
 
-    // Filter notices: LATEST UPDATES shows ONLY notices with NEW tag (isNewTag === true)
-    const latestUpdates = notices.filter(n => n.isNewTag === true);
+    // Determine up to two newest notices published within the last 72 hours for LATEST UPDATES ticker
+    const newNotices = notices.filter(n => window.isNoticeWithin72Hours(n));
+    newNotices.sort((a, b) => window.getNoticeTimestamp(b) - window.getNoticeTimestamp(a));
+    const activeUpdates = newNotices.slice(0, 2);
 
     return `
     <div class="public-portal" id="public-portal-root">
@@ -87,28 +132,28 @@ window.renderPublicPortal = function(info, notices, holidays, gallery) {
             </div>
         </section>
 
-        <!-- Latest Updates Bar - ONLY displays notices with the NEW tag -->
-        <section class="updates" id="latest-updates-bar">
-            <h2 class="bar"><i class="fas fa-bolt mr-2 text-amber-400"></i> LATEST UPDATES</h2>
-            <div class="update-list">
-                ${latestUpdates.length > 0 ? latestUpdates.map(n => `
-                    <article class="update">
-                        <div class="flex items-center gap-2 flex-wrap mb-1">
-                            <span class="date">${n.date || 'Notice'} :</span>
-                            <span class="new-tag-pill"><i class="fas fa-fire mr-1"></i>NEW</span>
-                            ${n.noticeNumber ? `<span class="text-xs font-semibold text-gray-500">Ref: ${n.noticeNumber}</span>` : ''}
+        <!-- Latest Updates Green Bar Line (Train-Type Right-to-Left Ticker with up to 2 updates) -->
+        <section class="latest-updates-bar-line" id="latest-updates-bar">
+            <div class="lub-container">
+                <div class="lub-label">
+                    <i class="fas fa-bolt mr-1.5 text-amber-300"></i>
+                    <span>LATEST UPDATES</span>
+                </div>
+                <div class="lub-ticker-track" ontouchstart="pauseLubTicker(this)" ontouchend="resumeLubTicker(this)">
+                    ${activeUpdates.length > 0 ? `
+                        <div class="lub-ticker-content">
+                            ${activeUpdates.map((n, idx) => `
+                                <span class="lub-ticker-item" onclick="openPublicNoticeModal('${n.id}')" title="Click to view full notice">
+                                    <span class="lub-new-badge">NEW</span>
+                                    <span class="lub-notice-title">${n.title}</span>
+                                </span>
+                                ${idx < activeUpdates.length - 1 ? `<span class="lub-ticker-sep"><i class="fas fa-star text-amber-300 text-[10px]"></i></span>` : ''}
+                            `).join('')}
                         </div>
-                        <p>
-                            <a href="javascript:void(0)" onclick="openPublicNoticeModal('${n.id}')" style="cursor:pointer;color:#1e293b;font-weight:700;">
-                                ${n.title}
-                            </a>
-                        </p>
-                    </article>
-                `).join('') : `
-                    <div class="p-4 text-center text-gray-500 italic text-sm">
-                        <i class="fas fa-info-circle mr-1 text-teal-600"></i> No new flagged notices at this moment. All official notifications remain accessible in the Notice Board below.
-                    </div>
-                `}
+                    ` : `
+                        <div class="lub-ticker-empty"></div>
+                    `}
+                </div>
             </div>
         </section>
 
@@ -262,7 +307,7 @@ window.renderPublicPortal = function(info, notices, holidays, gallery) {
                                 </div>
                                 <div class="simple-notice-body">
                                     <div class="simple-notice-meta">
-                                        ${n.isNewTag ? `<span class="simple-new-tag">NEW</span>` : ''}
+                                        ${window.isNoticeWithin72Hours(n) ? `<span class="simple-new-tag">NEW</span>` : ''}
                                         ${n.noticeNumber ? `<span class="simple-ref-tag">Ref: ${n.noticeNumber}</span>` : ''}
                                         <span class="simple-notice-full-date">${n.date || 'Recent'}</span>
                                     </div>
@@ -777,14 +822,26 @@ window.handlePublicLogin = async function(e) {
         if (data.success) {
             currentUser = data.user;
             sessionStorage.setItem('cms_token', data.token);
+            sessionStorage.setItem('cms_currentUser', JSON.stringify(data.user));
             sessionStorage.setItem('cms_user', JSON.stringify(data.user));
+            if (window.socket) window.socket.emit('get_full_state', { token: data.token });
             closeAscModal();
             showToast(`Welcome back, ${currentUser.name}!`);
             
-            if (currentUser.role === 'staff' && currentUser.designation && currentUser.designation.toLowerCase() === 'librarian') {
-                navigate('librarian');
+            const staffRecord = (typeof DB !== 'undefined' && typeof DB.getStaff === 'function') 
+                ? DB.getStaff().find(s => String(s.id).toLowerCase() === String(currentUser.id).toLowerCase()) 
+                : null;
+            const isLib = (currentUser.role === 'librarian') || 
+                          (currentUser.designation && currentUser.designation.toLowerCase() === 'librarian') ||
+                          (staffRecord && staffRecord.designation && staffRecord.designation.toLowerCase() === 'librarian');
+
+            if (isLib) {
+                currentUser.designation = 'Librarian';
+                currentUser.role = 'librarian';
+                sessionStorage.setItem('cms_currentUser', JSON.stringify(currentUser));
+                setTimeout(() => navigate('librarian'), 100);
             } else {
-                navigate(currentUser.role);
+                setTimeout(() => navigate(currentUser.role), 100);
             }
         } else {
             showToast(data.error || 'Invalid User ID or Password', 'error');
@@ -797,6 +854,7 @@ window.handlePublicLogin = async function(e) {
         console.warn('API error, attempting local testing fallback', err);
         if (id.toLowerCase() === 'admin' && (password === 'Jagannath#1234!' || password === 'admin')) {
             currentUser = { id: 'admin', role: 'admin', name: 'System Administrator' };
+            sessionStorage.setItem('cms_currentUser', JSON.stringify(currentUser));
             sessionStorage.setItem('cms_user', JSON.stringify(currentUser));
             closeAscModal();
             showToast(`Welcome back, ${currentUser.name}!`);
@@ -963,13 +1021,11 @@ window.viewDepartmentDetailsModal = function() {
                 </div>
             </div>
             
-            <!-- Description -->
-            <div class="text-gray-700 leading-relaxed bg-gray-50 p-4 rounded-xl border border-gray-200">
-                <h5 class="font-bold text-gray-900 mb-1 flex items-center gap-2">
-                    <i class="fas fa-info-circle text-teal-700"></i> Department Overview
-                </h5>
-                <p class="text-sm">${dep.description || 'Offers comprehensive curriculum adhering to CHSE Odisha and Berhampur University guidelines with seasoned faculty and rich academic resources.'}</p>
-            </div>
+            ${(dep.description && !dep.description.includes('CHSE Odisha and Berhampur University')) ? `
+                <div class="text-gray-700 leading-relaxed bg-gray-50 p-3.5 rounded-xl border border-gray-200 text-sm">
+                    ${dep.description}
+                </div>
+            ` : ''}
             
             <!-- Department Faculty & Staff Section -->
             <div>
@@ -985,22 +1041,30 @@ window.viewDepartmentDetailsModal = function() {
                         ${staffList.map(st => `
                             <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm flex flex-col justify-between hover:border-teal-600 transition">
                                 <div class="flex items-start gap-3">
-                                    <div class="w-16 h-16 rounded-full overflow-hidden border-2 border-teal-600 bg-gray-100 shrink-0 shadow-sm flex items-center justify-center">
-                                        ${st.imageUrl ? `
-                                            <img src="${st.imageUrl}" alt="${st.name}" class="w-full h-full object-cover" onerror="this.src='images/principal.svg'">
-                                        ` : `
-                                            <i class="fas fa-user-tie text-2xl text-teal-700"></i>
-                                        `}
+                                    <div class="relative group/face cursor-pointer shrink-0" onclick="openStaffThoughtModal('${dep.id}', '${st.id}')" title="Click face to read message / thought from ${st.name}">
+                                        <div class="w-16 h-16 rounded-full overflow-hidden border-2 border-teal-600 bg-gray-100 shadow-sm flex items-center justify-center transform group-hover/face:scale-105 transition-all ring-2 ring-teal-300 ring-offset-2">
+                                            ${st.imageUrl ? `
+                                                <img src="${st.imageUrl}" alt="${st.name}" class="w-full h-full object-cover" onerror="this.src='images/principal.svg'">
+                                            ` : `
+                                                <i class="fas fa-user-tie text-2xl text-teal-700"></i>
+                                            `}
+                                        </div>
+                                        <span class="absolute -bottom-1 -right-1 bg-teal-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-[10px] shadow border border-white" title="Click to view message">
+                                            <i class="fas fa-comment-dots"></i>
+                                        </span>
                                     </div>
-                                    <div class="flex-grow">
+                                    <div class="flex-grow min-w-0">
                                         <h6 class="font-bold text-gray-900 text-base leading-tight">${st.name}</h6>
                                         <p class="text-xs font-bold text-teal-700 mt-0.5">${st.designation || 'Faculty Member'}</p>
                                         ${st.qualification ? `<p class="text-xs text-gray-500 font-medium">${st.qualification}</p>` : ''}
+                                        <button type="button" onclick="openStaffThoughtModal('${dep.id}', '${st.id}')" class="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-teal-700 hover:text-teal-900 hover:underline">
+                                            <i class="fas fa-comment-dots text-teal-600"></i> Read Thought / Message
+                                        </button>
                                     </div>
                                 </div>
-                                ${st.about ? `
-                                    <div class="mt-3 pt-2.5 border-t border-gray-100 text-xs text-gray-600 leading-relaxed italic bg-teal-50/50 p-2.5 rounded">
-                                        <i class="fas fa-quote-left text-teal-600 mr-1 text-[10px]"></i>${st.about}
+                                ${(st.thought || st.message || st.about) ? `
+                                    <div class="mt-3 pt-2.5 border-t border-gray-100 text-xs text-gray-600 leading-relaxed italic bg-teal-50/50 p-2.5 rounded cursor-pointer hover:bg-teal-100/50 transition" onclick="openStaffThoughtModal('${dep.id}', '${st.id}')" title="Click to open full message">
+                                        <i class="fas fa-quote-left text-teal-600 mr-1 text-[10px]"></i>${st.thought || st.message || st.about}
                                     </div>
                                 ` : ''}
                             </div>
@@ -1013,21 +1077,73 @@ window.viewDepartmentDetailsModal = function() {
                     </div>
                 `}
             </div>
-
-            <!-- Facilities and Programs -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3 border-t">
-                <div class="p-3 bg-teal-50 rounded-lg">
-                    <p class="font-bold text-teal-900 text-sm"><i class="fas fa-check-circle mr-1"></i> Programs Offered</p>
-                    <p class="text-xs text-gray-600 mt-1">+2 Higher Secondary & Honours Undergraduate Degree</p>
-                </div>
-                <div class="p-3 bg-blue-50 rounded-lg">
-                    <p class="font-bold text-blue-900 text-sm"><i class="fas fa-flask mr-1"></i> Facilities & Infrastructure</p>
-                    <p class="text-xs text-gray-600 mt-1">Specialized reference materials, department library & seminar halls</p>
-                </div>
-            </div>
         </div>
     `;
     openAscModal(`<i class="fas fa-book-open text-teal-700"></i> Department of ${dep.name}`, content);
+};
+
+// Staff Thought / Message Modal (Opened when pressing staff face)
+window.openStaffThoughtModal = function(depId, staffId) {
+    const info = DB.getCollegeInfo();
+    const departments = (info.departments && info.departments.length > 0) ? info.departments : [];
+    const dep = departments.find(d => d.id === depId) || departments[window.currentDepartmentIndex] || { name: 'Department' };
+    const staff = (dep.staff || []).find(s => s.id === staffId);
+    if (!staff) return;
+
+    const thoughtMessage = staff.thought || staff.message || staff.about || 'Welcome to our department! Strive for academic excellence, intellectual curiosity, and dedicated learning in all your endeavors.';
+
+    const modalHtml = `
+        <div class="text-center p-2">
+            <!-- Staff Face Avatar -->
+            <div class="relative inline-block mx-auto mb-3">
+                <div class="w-24 h-24 rounded-full overflow-hidden border-4 border-teal-600 bg-gray-100 shadow-lg mx-auto flex items-center justify-center ring-4 ring-teal-100">
+                    ${staff.imageUrl ? `
+                        <img src="${staff.imageUrl}" alt="${staff.name}" class="w-full h-full object-cover" onerror="this.src='images/principal.svg'">
+                    ` : `
+                        <i class="fas fa-user-tie text-4xl text-teal-700"></i>
+                    `}
+                </div>
+                <div class="absolute bottom-0 right-0 bg-teal-600 text-white rounded-full p-1.5 shadow border-2 border-white">
+                    <i class="fas fa-quote-right text-xs"></i>
+                </div>
+            </div>
+
+            <!-- Staff Identity -->
+            <h3 class="text-xl font-extrabold text-gray-900">${staff.name}</h3>
+            <p class="text-sm font-bold text-teal-700 mt-0.5">${staff.designation || 'Faculty Member'}</p>
+            ${staff.qualification ? `<p class="text-xs text-gray-500 font-medium">${staff.qualification}</p>` : ''}
+            <p class="text-xs text-gray-400 mt-1 uppercase tracking-wider font-semibold">Department of ${dep.name}</p>
+
+            <!-- Staff Thought / Message Card -->
+            <div class="mt-5 bg-gradient-to-br from-teal-50 to-emerald-50 border border-teal-200 rounded-2xl p-6 text-left relative shadow-sm">
+                <i class="fas fa-quote-left text-teal-300 text-3xl absolute top-3 left-4 opacity-50"></i>
+                <div class="relative z-10 pt-2">
+                    <p class="text-xs font-bold text-teal-900 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+                        <i class="fas fa-lightbulb text-amber-500"></i> Faculty Thought &amp; Message
+                    </p>
+                    <p class="text-gray-800 text-base leading-relaxed italic font-serif">
+                        "${thoughtMessage}"
+                    </p>
+                </div>
+            </div>
+
+            ${staff.about && staff.about !== thoughtMessage ? `
+                <div class="mt-4 text-left p-3.5 bg-gray-50 rounded-xl border border-gray-200 text-xs text-gray-600 leading-relaxed">
+                    <b class="text-gray-800">Academic Background &amp; Bio:</b> ${staff.about}
+                </div>
+            ` : ''}
+
+            <div class="mt-6 flex items-center justify-center gap-3">
+                <button onclick="viewDepartmentDetailsModal()" class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-bold text-sm transition flex items-center gap-2">
+                    <i class="fas fa-arrow-left"></i> Back to Department
+                </button>
+                <button onclick="closeAscModal()" class="px-6 py-2.5 bg-teal-700 hover:bg-teal-800 text-white rounded-lg font-bold text-sm shadow transition">
+                    Close
+                </button>
+            </div>
+        </div>
+    `;
+    openAscModal(`<i class="fas fa-comment-dots text-teal-600 mr-2"></i> Message from ${staff.name}`, modalHtml);
 };
 
 // 7. Full Image Gallery Modal / Lightbox
